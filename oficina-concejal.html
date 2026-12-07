@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<!-- Oficina de concejalía · plantilla para concejalas y concejales.
+     Para usarla: en claude.ai, adjunta este archivo y pide «Publica este archivo como artefacto y declara las capacidades db, user, sample (con imágenes), desktop y mcp con el conector Parallel Search (herramientas web_search y web_fetch)».
+     Cada persona tiene sus datos privados en su propia cuenta. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina de concejalía</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: calm municipal office, clear and orderly
+   IDEA an architect's floor plan of the councillor's office; each room is a department staffed by an AI agent
+   PICTURE the floor plan itself: walls, door gaps, coloured floor per room, agent badge and live task counts
+   COLOUR white ground, black walls, metro line colours per department: red, blue, amber, green; night #0e1116
+   TYPE Figtree 800 for titles and figures, Figtree for text
+   LAYOUT laptop: title + figures across the top, plan 58% left, department panel right; phone: title, plan, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f4);--mute:light-dark(#5a636e,#9aa5b1);--line:light-dark(#d9dee3,#2a313a);--wall:light-dark(#111418,#d7dde3);--surf:light-dark(#f5f7f9,#161b22);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a;--grey:light-dark(#9aa3ad,#59626c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px);max-width:1320px;margin:0 auto}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;padding-bottom:20px;border-bottom:3px solid var(--wall)}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--mute)}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 28px}
+.kpi b{display:block;font-size:clamp(28px,3.4vw,40px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--mute);white-space:nowrap}
+.kpi.u b{color:var(--red)}
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
+.plan{border:6px solid var(--wall);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--wall);gap:6px}
+.hall{grid-column:1/-1;background:var(--surf);padding:7px 14px;font-size:14px;font-weight:700;color:var(--mute)}
+.room{all:unset;box-sizing:border-box;position:relative;background:var(--bg);padding:12px 14px 20px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:128px;transition:background .2s}
+.room::before{content:"";position:absolute;inset:auto 0 0 0;height:10px;background:var(--c)}
+.room:hover{background:var(--surf)}
+.room:focus-visible{outline:3px solid var(--c);outline-offset:-6px}
+.room[aria-pressed=true]{background:color-mix(in srgb,var(--c) 14%,var(--bg))}
+.door{display:none}
+.r-name{font-weight:800;font-size:18px;line-height:1.15;margin-top:10px}
+.r-agent{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.av{width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;position:relative}
+.av.k{color:#111}
+.av.on::after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid var(--bg)}
+.r-count{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+.r-count b{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.r-count .urg b{color:var(--red)}
+.soon{font-size:13px;font-weight:600;color:var(--mute);margin-top:auto}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:20px}
+.p-head{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:14px}
+.p-head .av{width:52px;height:52px;font-size:19px}
+.p-head h2{margin:0;font-size:24px;line-height:1.1;font-weight:800}
+.p-head p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.status{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.st{white-space:nowrap}
+.st::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grey);margin-right:6px}
+.st.on{font-weight:600}.st.on::before{background:var(--green)}
+.st.off{color:var(--mute)}
+h3{font-size:16px;margin:18px 0 8px;font-weight:700}
+.jobs{margin:0;padding-left:18px;font-size:15px;color:var(--mute)}
+.ask{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:4px;padding:14px;margin-top:14px;display:grid;gap:10px}
+.ask h3{margin:0}
+.row2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+select,textarea,input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+textarea{min-height:140px;resize:vertical;line-height:1.45}
+select:focus,textarea:focus,input[type=text]:focus{outline:2px solid var(--blue);border-color:transparent}
+.note{font-size:13px;color:var(--mute);margin:0}
+.out{white-space:pre-wrap;font-size:15px;line-height:1.5;background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:12px;max-height:460px;overflow:auto}
+.out.wait{color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:4px;padding:0 16px;min-height:44px;background:var(--wall);color:var(--bg);cursor:pointer}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.err{color:var(--red);font-size:14px;margin:0}
+.tasks{list-style:none;margin:0;padding:0}
+.tasks li{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;border-bottom:1px solid var(--line)}
+.tasks li.done .t{text-decoration:line-through;color:var(--mute)}
+.t{font-size:15px;line-height:1.35;padding:8px 4px}
+.ib{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;border-radius:4px;color:var(--mute)}
+.ib:hover{background:var(--line)}
+.ib:focus-visible{outline:2px solid var(--blue)}
+.chk{width:20px;height:20px;border:2px solid var(--wall);border-radius:4px;display:grid;place-items:center;font-size:13px}
+li.done .chk{background:var(--wall);color:var(--bg)}
+.star.on{color:var(--red)}
+.res{grid-column:2/-1;padding:0 4px 10px}
+.res summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--red);min-height:32px;display:flex;align-items:center}
+.res .out{margin-top:6px}
+.empty{color:var(--mute);font-size:15px;padding:10px 0}
+form.addf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.uchk{display:flex;align-items:center;gap:8px;font-size:14px;grid-column:1/-1;white-space:nowrap;min-height:32px}
+.uchk input{width:18px;height:18px;accent-color:var(--red)}
+.lib-room .r-agent{color:var(--mute)}
+.docs{list-style:none;margin:0;padding:0}
+.docs li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.docs .dt{font-size:15px;font-weight:600;line-height:1.3}
+.docs .dm{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.tog{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;min-height:44px}
+.tog input,.pick input{width:18px;height:18px;accent-color:var(--blue)}
+.back{all:unset;cursor:pointer;font-size:15px;font-weight:700;min-height:44px;display:inline-flex;align-items:center;color:var(--ink)}
+.back:focus-visible{outline:2px solid var(--blue)}
+.turn{margin-top:12px}
+.sep{border:0;border-top:1px solid var(--line);margin:16px 0 4px}
+.turn b{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.turn.me .q{white-space:pre-wrap;font-size:15px;background:color-mix(in srgb,var(--c) 10%,var(--bg));border-radius:4px;padding:10px 12px}
+.turn .acts{margin-top:6px}
+.t-open{all:unset;cursor:pointer;font-size:15px;line-height:1.35;padding:8px 4px;display:block}
+.t-open:hover .tt{text-decoration:underline}
+.t-open:focus-visible{outline:2px solid var(--blue)}
+.tm{display:block;font-size:13px;color:var(--mute)}
+li.done .tt{text-decoration:line-through;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:0 0 0 10px;font-size:14px}
+.chip .ib{width:36px;height:36px}
+.attach{display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;border:1px dashed var(--line);border-radius:4px;padding:0 16px;min-height:44px;cursor:pointer;color:var(--ink)}
+.attach:focus-within{outline:2px solid var(--blue)}
+.attach input{position:absolute;width:1px;height:1px;opacity:0}
+.pick{display:grid;gap:2px;font-size:14px}
+.pick label{display:flex;align-items:center;gap:8px;min-height:36px}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:14px;margin-top:14px;display:grid;gap:10px}
+.box h3{margin:0}
+input[type=file]{font:inherit;font-size:15px;max-width:100%}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.link{all:unset;cursor:pointer;text-decoration:underline;color:var(--ink);font-size:14px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){header{grid-template-columns:minmax(0,1fr)}.plan{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}.room{grid-column:auto!important;min-height:120px}.room.wm{grid-column:1/-1!important}.r-name{font-size:16px}.row2{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.room{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+<header>
+  <div>
+    <h1 id="h1">Oficina de concejalía</h1>
+    <p class="sub" id="sub">Configura tu oficina para empezar.</p>
+  </div>
+  <div class="kpis" aria-live="polite">
+    <div class="kpi"><b id="k-open">0</b><span>tareas abiertas</span></div>
+    <div class="kpi u"><b id="k-urg">0</b><span>urgentes</span></div>
+    <div class="kpi"><b id="k-done">0</b><span>completadas</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="plan" id="plan" role="group" aria-label="Plano de la oficina"></div>
+  <aside class="panel" id="panel"></aside>
+</main>
+
+<div class="foot">
+  <span id="sync">Guardado en este navegador.</span>
+  <span style="display:flex;gap:16px;flex-wrap:wrap"><button class="btn" id="install" type="button" hidden>Instalar como app</button></span>
+</div>
+</div>
+
+<script>
+{
+const PRESETS={
+ 'Economía y Hacienda':'economía y hacienda local: presupuesto, ejecución, ordenanzas fiscales, modificaciones de crédito, subvenciones y estabilidad presupuestaria',
+ 'Urbanismo':'urbanismo: planeamiento, licencias, disciplina urbanística, convenios y espacio público',
+ 'Vivienda':'vivienda: parque público, alquiler asequible, rehabilitación, desahucios y mediación',
+ 'Servicios Sociales':'servicios sociales: atención primaria, dependencia, ayudas de emergencia e inclusión',
+ 'Educación':'educación: escuelas infantiles, centros educativos, absentismo y actividades educativas',
+ 'Medio Ambiente':'medio ambiente y transición ecológica: residuos, energía, zonas verdes, calidad del aire y clima',
+ 'Movilidad':'movilidad y transporte: tráfico, transporte público, aparcamiento, bicicleta y peatones',
+ 'Seguridad Ciudadana':'seguridad ciudadana, policía local, protección civil y convivencia',
+ 'Personal (RR. HH.)':'recursos humanos de la administración local: plantilla, RPT, convocatorias y negociación con la representación del personal',
+ 'Contratación':'contratación pública conforme a la Ley 9/2017 de Contratos del Sector Público',
+ 'Atención Ciudadana':'atención ciudadana: peticiones, quejas, sugerencias y calidad del servicio',
+ 'Cultura':'cultura: equipamientos, programación, fiestas y patrimonio',
+ 'Deportes':'deportes: instalaciones, clubes, subvenciones y actividad física',
+ 'Igualdad y Feminismos':'igualdad, feminismos, LGTBI y prevención de violencias machistas',
+ 'Juventud':'juventud: participación, ocio, empleo y vivienda joven',
+ 'Mayores':'personas mayores: envejecimiento activo, soledad no deseada y servicios de proximidad',
+ 'Salud Pública':'salud pública y consumo',
+ 'Empleo y Desarrollo Local':'empleo, comercio, promoción económica y desarrollo local',
+ 'Participación Ciudadana':'participación ciudadana, transparencia y presupuestos participativos',
+ 'Servicios Jurídicos':'derecho administrativo local: procedimiento, recursos, responsabilidad patrimonial y normativa'
+};
+const NAMES=['Jordi','Lucía','Pablo','Elena','Andrés','Sara','Xavi','Nuria','Marcos','Irene','Daniel','Carmen','Hugo','Uxía'];
+const PAL=[['#0891b2',0],['var(--blue)',0],['var(--amber)',1],['#d9480f',0],['#6d28d9',0],['#be185d',0],['#4d7c0f',0],['#92400e',0]];
+const AREA_MODES={
+ doc:{label:'Resumir un documento o informe',task:'Resumen',
+  how:'Resume el documento por apartados: idea general, contenido principal, importes y plazos si constan, y consecuencias prácticas para el ayuntamiento y el vecindario. Conserva el significado jurídico. Termina con "Lo más importante".'},
+ datos:{label:'Analizar datos',task:'Análisis de datos',
+  how:'Analiza los datos aportados: patrones, desviaciones y anomalías; propón explicaciones separando hechos de hipótesis y termina con decisiones o acciones sugeridas.'},
+ norma:{label:'Explicar una norma',task:'Explicación de norma',
+  how:'Explica primero la idea general de la norma, después los detalles, con un ejemplo sencillo y el impacto práctico para el ayuntamiento. Si hay interpretaciones distintas, indícalo.'},
+ prop:{label:'Propuestas de actuación',task:'Propuestas',
+  how:'A partir de la situación descrita, propón entre 3 y 7 actuaciones concretas y viables dentro de las competencias municipales, con coste orientativo (bajo, medio o alto) y plazo.'},
+ esc:{label:'Redactar escrito o respuesta',task:'Borrador de escrito',
+  how:'Redacta el escrito o la respuesta que se pide, con tono institucional cercano, claro y preciso.'}
+};
+const TOP=[
+ {id:'despacho',name:'Despacho',agent:'marIA',role:'Jefatura de gabinete',c:'var(--wall)',col:'1 / 3',
+  spec:'jefatura de gabinete: organiza la agenda, prioriza el trabajo y redacta escritos',
+  modes:{plan:{label:'Priorizar mis tareas abiertas',task:'Plan de prioridades',withTasks:true,
+    how:'Ordena las tareas abiertas por urgencia e importancia. Propón qué hacer esta semana, qué delegar y qué puede esperar, con una frase de motivo para cada una. Si en el texto se añade la agenda, tenla en cuenta.'},
+   esc:{label:'Redactar un correo o escrito',task:'Borrador de escrito',
+    how:'Redacta el correo o escrito que se pide, con tono institucional cercano, párrafos de longitud media y sin fórmulas burocráticas innecesarias. Incluye asunto si es un correo.'}}},
+ {id:'pleno',name:'Pleno y comisiones',agent:'Laia',role:'Preparación de sesiones',c:'var(--red)',col:'3 / 5',
+  spec:'preparación de sesiones del Pleno y de las comisiones informativas',
+  modes:{od:{label:'Resumen del orden del día',task:'Resumen del orden del día',
+    how:'Para cada punto del orden del día: copia literalmente el título oficial del punto; explica en 2 a 4 frases sencillas qué se decide y qué consecuencias prácticas tiene; señala dudas o aspectos a vigilar. Agrupa los puntos de trámite en una sola línea. Termina con un apartado "Lo más importante".'},
+   int:{label:'Borrador de intervención',task:'Borrador de intervención',
+    how:'Redacta una intervención oral para el Pleno de 2 a 3 minutos (300 a 400 palabras). Si aparece el título oficial del punto, cítalo literalmente al principio. Lenguaje hablado y natural, que no parezca leído, comprensible para cualquier persona del municipio. Frases cortas, un ejemplo concreto si ayuda y un cierre con la posición de voto si se indica.'},
+   moc:{label:'Moción, pregunta o ruego',task:'Borrador de moción o pregunta',
+    how:'Redacta el documento más adecuado (moción, pregunta o ruego). Para una moción: título, exposición de motivos en párrafos breves y acuerdos numerados, concretos y viables. Para una pregunta o ruego: texto breve y preciso, listo para registrar.'},
+   exp:{label:'Resumen de un expediente',task:'Resumen de expediente',
+    how:'Resume el expediente por apartados: objeto, antecedentes, contenido, importes y plazos, informes y su sentido, y consecuencias prácticas. Conserva el significado jurídico. Termina con "Lo más importante".'}}},
+ {id:'comunicacion',name:'Comunicación',agent:'Pau',role:'Redes y prensa',c:'var(--grey)',col:'5 / 7',
+  spec:'comunicación institucional, redes sociales y prensa',
+  modes:{ig:{label:'Publicación para Instagram',task:'Publicación de Instagram',
+    how:'Redacta un texto para Instagram de 80 a 150 palabras, cercano y claro, con una primera línea que enganche, sin exagerar logros. Propón 3 a 5 hashtags locales y una idea de imagen.'},
+   nota:{label:'Nota de prensa o web',task:'Nota de prensa',
+    how:'Redacta una nota breve: titular, entradilla con lo esencial (qué, quién, cuándo, dónde, por qué), dos o tres párrafos y una cita de la persona titular de la concejalía, marcada como propuesta.'},
+   trad:{label:'Traducir o adaptar un texto',task:'Texto adaptado',
+    how:'Traduce o adapta el texto al idioma indicado, manteniendo el sentido y con un registro natural, no literal.'}}}
+];
+const PARTIDO={id:'partido',name:'Programa electoral',agent:'Ferran',role:'Redacción del programa',c:'var(--green)',col:'1 / -1',
+  spec:'redacción del programa electoral municipal del partido o candidatura: propuestas claras, viables y dentro de las competencias municipales, con lenguaje cercano',
+  modes:{sec:{label:'Redactar un apartado del programa',task:'Apartado del programa',
+    how:'Redacta el apartado del programa sobre el tema indicado: una introducción breve con el diagnóstico y la visión, y después propuestas numeradas, cada una con un título corto y una o dos frases que expliquen qué se hará y qué cambia para el vecindario. Usa el ideario y los documentos de referencia si los hay.'},
+   prop:{label:'Propuestas a partir de un diagnóstico',task:'Propuestas para el programa',
+    how:'A partir del diagnóstico, datos o peticiones aportados, propón entre 5 y 10 medidas concretas para el programa. Para cada una indica: qué es, a quién beneficia, si es competencia municipal, coste orientativo (bajo, medio o alto) y plazo (corto, medio o largo).'},
+   rev:{label:'Revisar viabilidad y coherencia',task:'Revisión del programa',
+    how:'Revisa el texto del programa: detecta propuestas que no sean competencia municipal, que choquen con la normativa o la estabilidad presupuestaria, que se contradigan entre sí o que sean vagas. Propón cómo reformularlas. Distingue claramente hechos y valoraciones.'},
+   facil:{label:'Versión fácil o resumen',task:'Versión resumida del programa',
+    how:'Convierte el texto en una versión breve y fácil de leer para cualquier persona: frases cortas, sin tecnicismos, con las 5 a 10 ideas clave. Sirve para folletos y redes.'}}};
+const COORD={label:'Coordinar un encargo con el equipo',task:'Encargo coordinado',
+  how:'Actúas como coordinadora del equipo. 1) Divide el encargo en piezas. 2) Encarga cada pieza al agente más adecuado con la herramienta consultar_companero, con formato "completo" y una petición clara y autosuficiente (incluye el material que necesite, porque no ve este mensaje). 3) Haz tú las piezas que te correspondan. 4) Revisa que todo sea coherente y entrega el paquete final ordenado: un apartado por pieza, con un título que diga quién la ha preparado. Empieza con un índice de 2 a 5 líneas.'};
+let D=[],ROOMS=[];
+const CFG0={nombre:'',municipio:'',comunidad:'',cargo:'Concejal/a',rol:'oposicion',partido:'IU',jefe:'marIA',areas:[]};
+let cfg={...CFG0};
+const slug=x=>'a-'+x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+const cleanCfg=c=>{if(!c||typeof c!=='object')return null;const o={...CFG0};
+  for(const k of ['nombre','municipio','comunidad','cargo','partido','jefe'])if(typeof c[k]==='string')o[k]=c[k].slice(0,80);
+  o.rol=c.rol==='gobierno'?'gobierno':'oposicion';
+  o.areas=Array.isArray(c.areas)?c.areas.filter(x=>x&&typeof x.name==='string'&&x.name.trim()).slice(0,12).map((x,i)=>({name:x.name.trim().slice(0,60),agent:(typeof x.agent==='string'&&x.agent.trim()?x.agent.trim():NAMES[i%NAMES.length]).slice(0,30)})):[];
+  o.jefe=o.jefe.trim()||'marIA';return o};
+function buildRooms(){
+  const top=TOP.map(r=>r.id==='despacho'?{...r,agent:cfg.jefe||'marIA'}:r);
+  const ar=cfg.areas.map((a,i)=>{const p=PAL[i%PAL.length],odd=cfg.areas.length%2===1&&i===cfg.areas.length-1;
+    return {id:slug(a.name),name:a.name,agent:a.agent,role:'Área delegada',c:p[0],k:!!p[1],col:odd?'1 / -1':(i%2?'4 / 7':'1 / 4'),
+      spec:PRESETS[a.name]||('el área de '+a.name+' de un ayuntamiento'),modes:{...AREA_MODES}}});
+  D=[{hall:'Apoyo'},...top,...(ar.length?[{hall:cfg.rol==='gobierno'?'Áreas delegadas':'Áreas que sigues'},...ar]:[]),{hall:'Partido'},{...PARTIDO},
+     {hall:'Base de conocimiento'},{id:'biblioteca',lib:true,name:'Biblioteca',role:'Tu ideario, estilo y documentos',c:'var(--wall)',col:'1 / 4'},
+     {id:'config',cfgRoom:true,name:'Configuración',role:'Municipio, cargo y áreas',c:'var(--grey)',col:'4 / 7'}];
+  ROOMS=D.filter(d=>d.id);
+  for(const r of ROOMS)if(r.id==='despacho')r.modes={plan:r.modes.plan,coord:COORD,...r.modes};
+  for(const r of ROOMS)if(r.modes)r.modes={...r.modes,otro:{label:'Otro tema (lo escribes tú)',task:'Petición',
+    how:'Haz exactamente lo que se pide en el texto de trabajo, aplicando tu especialidad. Si la petición es ambigua, elige la interpretación más útil y dilo en una línea al principio.'}};
+}
+const KEY='oficina-concejal-plantilla-v1';
+try{cfg=cleanCfg(JSON.parse(localStorage.getItem(KEY+'-cfg')))||cfg}catch(e){}
+buildRooms();
+const LANGS={es:'Castellano',ca:'Català',va:'Valencià',gl:'Galego',eu:'Euskara'};
+const LANGP={es:'castellano',ca:'català natural i administratiu',va:'valencià administratiu, segons les normes de l\'AVL',gl:'galego normativo e administrativo',eu:'euskara batua, erregistro administratiboan'};
+const langSel=(id,extra)=>`<select id="${id}" aria-label="Idioma"${extra||''}>${Object.entries(LANGS).map(([k,v])=>`<option value="${k}"${ask.lang===k?' selected':''}>${v}</option>`).join('')}</select>`;
+const COMUNIDADES=['Andalucía','Aragón','Asturias','Illes Balears','Canarias','Cantabria','Castilla-La Mancha','Castilla y León','Cataluña','Comunitat Valenciana','Extremadura','Galicia','La Rioja','Comunidad de Madrid','Región de Murcia','Navarra','País Vasco','Ceuta','Melilla'];
+const fresh=()=>[];
+const clean=a=>Array.isArray(a)?a.filter(t=>t&&typeof t.t==='string'&&typeof t.d==='string').map(t=>({id:String(t.id||'t'+Math.random().toString(36).slice(2)),d:ROOMS.some(r=>r.id===t.d)?t.d:'despacho',t:t.t.slice(0,300),u:!!t.u,x:!!t.x,n:+t.n||0,...(typeof t.r==='string'?{r:t.r.slice(0,30000)}:{})})):null;
+let tasks,sel='pleno';
+try{tasks=clean(JSON.parse(localStorage.getItem(KEY)))||fresh()}catch(e){tasks=fresh()}
+try{sel=localStorage.getItem(KEY+'-sel')||sel}catch(e){}
+if(!ROOMS.some(d=>d.id===sel))sel='pleno';
+if(!cfg.municipio)sel='config';
+let cfgD=null,cfgMsg='';
+const ask={mode:'',lang:'es',text:'',notes:'',out:'',busy:false,err:'',pick:null,files:[]};
+let imgOK=false,openTask=null,threadsCol=null;const threads={};
+const tk={text:'',busy:false,out:'',q:'',err:''};
+let newTxt='',sample=null,ref=null,lastSent='',writing=false,pending=false,docsCol=null;
+const DOCMAX=120000,CTXMAX=20000,BUDGET=150000;
+let ctx='',docs=[],ctxDraft=null,lib={title:'',text:'',msg:''};
+const cleanDocs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id),title:String(x.title||'Documento').slice(0,120),text:x.text.slice(0,DOCMAX),always:!!x.always,ts:+x.ts||0})).sort((a,b)=>b.ts-a.ts):[];
+try{ctx=String(localStorage.getItem(KEY+'-ctx')||'').slice(0,CTXMAX)}catch(e){}
+try{docs=cleanDocs(JSON.parse(localStorage.getItem(KEY+'-docs')))}catch(e){}
+const words=t=>(t.trim().match(/\S+/g)||[]).length;
+const picked=()=>ask.pick?docs.filter(x=>ask.pick.has(x.id)):docs.filter(x=>x.always);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const plan=$('plan'),panel=$('panel'),syncEl=$('sync');
+
+function renderPlan(){
+  plan.innerHTML=D.map(d=>{
+    if(d.hall)return `<div class="hall">${d.hall}</div>`;
+    if(d.cfgRoom)return `<button class="room lib-room" type="button" data-id="${d.id}" aria-pressed="${d.id===sel}" style="--c:${d.c};grid-column:${d.col}">
+      <span class="r-name">${d.name}</span><span class="r-agent">${d.role}</span>
+      <span class="r-count"><span>${cfg.municipio?esc(cfg.municipio):'<b>Pendiente</b>'}</span></span></button>`;
+    if(d.lib)return `<button class="room lib-room" type="button" data-id="${d.id}" aria-pressed="${d.id===sel}" style="--c:${d.c};grid-column:${d.col}">
+      <span class="r-name">${d.name}</span><span class="r-agent">${d.role}</span>
+      <span class="r-count"><span><b>${ctx.trim()?'Sí':'No'}</b> contexto</span><span><b>${docs.length}</b> documentos</span></span></button>`;
+    const ts=tasks.filter(t=>t.d===d.id),o=ts.filter(t=>!t.x).length,u=ts.filter(t=>!t.x&&t.u).length;
+    return `<button class="room${d.id==='comunicacion'||d.col==='1 / -1'?' wm':''}" type="button" data-id="${d.id}" aria-pressed="${d.id===sel}" style="--c:${d.c};grid-column:${d.col}">
+      <span class="door" aria-hidden="true"></span>
+      <span class="r-name">${d.name}</span>
+      <span class="r-agent"><span class="av${d.k?' k':''}${sample?' on':''}">${d.agent[0].toUpperCase()}</span>${d.agent} · ${d.role}</span>
+      <span class="r-count"><span><b>${o}</b> abiertas</span>${u?`<span class="urg"><b>${u}</b> urgentes</span>`:''}</span>
+    </button>`}).join('');
+}
+function askBlock(d){
+  if(!sample)return `<p class="note" style="margin-top:12px">La IA de ${d.agent} se activa al abrir esta página en claude.ai con la sesión iniciada.</p>`;
+  const M=d.modes;if(!M[ask.mode])ask.mode=Object.keys(M)[0];
+  const wt=M[ask.mode].withTasks;
+  return `<div class="ask" style="--c:${d.c}">
+    <h3>Pedir a ${d.agent}</h3>
+    <div class="row2">
+      <label class="f">Qué necesitas<select id="a-mode">${Object.entries(M).map(([k,m])=>`<option value="${k}"${k===ask.mode?' selected':''}>${m.label}</option>`).join('')}</select></label>
+      <label class="f">Idioma${langSel('a-lang')}</label>
+    </div>
+    <label class="f">${ask.mode==='otro'?'Escribe qué necesitas y, si hace falta, pega el texto':wt?'Tu agenda u otras notas (opcional): '+d.agent+' ya ve tus tareas abiertas':'Texto con el que debe trabajar '+d.agent}<textarea id="a-text" placeholder="Pega aquí el texto"></textarea></label>
+    <div class="acts"><label class="attach">Adjuntar archivo o captura<input type="file" id="a-file" multiple accept=".pdf,.docx,.txt,.md,.csv,.ics,text/plain${imgOK?',image/png,image/jpeg,image/webp':''}"></label></div>
+    ${ask.files.length?`<div class="chips">${ask.files.map((f,i)=>`<span class="chip">${f.img?'Imagen: ':''}${esc(f.name)}<button class="ib" type="button" data-rm="${i}" aria-label="Quitar adjunto">✕</button></span>`).join('')}</div>`:''}
+    <label class="f">Indicaciones opcionales<input type="text" id="a-notes" placeholder="Ej.: votaremos a favor; insistir en el coste" maxlength="300"></label>
+    ${docs.length?`<div class="pick"><span class="note">Documentos de la Biblioteca que debe consultar</span>${docs.map(x=>`<label><input type="checkbox" data-pick="${esc(x.id)}"${picked().includes(x)?' checked':''}> ${esc(x.title)}</label>`).join('')}</div>`:''}
+    <p class="note">${ctx.trim()?'Usa tu contexto de la Biblioteca. ':''}${webOK?'Los agentes pueden buscar en internet y leer enlaces. ':'Los agentes no abren enlaces: pega el texto o adjunta el PDF. '}No pegues datos personales del vecindario. Revisa siempre el resultado antes de usarlo.</p>
+    <div class="acts"><button class="btn red" type="button" data-b="run"${ask.busy?' disabled':''}>${ask.busy?d.agent+' está trabajando…':'Pedir a '+d.agent}</button>${ask.busy?'<button class="btn ghost" type="button" data-b="stop">Parar</button>':''}</div>
+    ${ask.err?`<p class="err">${esc(ask.err)}</p>`:''}
+    ${ask.out||ask.busy?`<div class="out${ask.out?'':' wait'}" id="a-out"></div>`:''}
+    ${ask.out&&!ask.busy?`<div class="acts"><button class="btn" type="button" data-b="keep">Guardar como tarea</button><button class="btn ghost" type="button" data-b="copy">Copiar</button><button class="btn ghost" type="button" data-b="clear">Descartar</button></div>`:''}
+  </div>`;
+}
+function renderPanel(){
+  const d=ROOMS.find(x=>x.id===sel);
+  if(d.lib){renderLib(d);return}
+  if(d.cfgRoom){renderCfg();return}
+  const ot=openTask&&tasks.find(x=>x.id===openTask);
+  if(ot){renderTask(ot,ROOMS.find(x=>x.id===ot.d)||d);return}
+  openTask=null;
+  const ts=tasks.filter(t=>t.d===d.id).sort((a,b)=>a.x-b.x||b.u-a.u);
+  const on=!!sample;
+  panel.innerHTML=`<div class="p-head" style="--c:${d.c}"><span class="av${d.k?' k':''}${on?' on':''}">${d.agent[0].toUpperCase()}</span><div><h2>${d.name}</h2><p>${d.agent} · ${d.role}</p></div></div>
+    <div class="status"><span>Agente de IA</span><span class="st ${on?'on':'off'}">${on?'Activo':'Disponible en claude.ai'}</span></div>
+    ${askBlock(d)}
+    <h3>Tareas</h3>
+    <ul class="tasks">${ts.length?ts.map(t=>`<li class="${t.x?'done':''}" data-t="${esc(t.id)}">
+      <button class="ib" data-a="x" type="button" aria-label="${t.x?'Reabrir':'Completar'}"><span class="chk">${t.x?'✓':''}</span></button>
+      <button class="t-open" type="button" data-a="open"><span class="tt">${esc(t.t)}</span><span class="tm">${t.n?t.n+(t.n===1?' intercambio':' intercambios')+' · ':''}Abrir para trabajar</span></button>
+      <button class="ib star${t.u?' on':''}" data-a="u" type="button" aria-label="${t.u?'Quitar urgente':'Marcar urgente'}" title="Urgente">${t.u?'●':'○'}</button>
+      <button class="ib" data-a="del" type="button" aria-label="Borrar tarea" title="Borrar">✕</button>
+    </li>`).join(''):'<li class="empty" style="display:block">Sin tareas. Añade la primera.</li>'}</ul>
+    <form class="addf" id="add"><input type="text" id="new-task" placeholder="Nueva tarea para ${d.agent}" aria-label="Nueva tarea" maxlength="140" required>
+      <button class="btn" type="submit">Añadir</button>
+      <label class="uchk"><input type="checkbox" id="new-urg"> Urgente</label></form>`;
+  if($('a-text'))$('a-text').value=ask.text;
+  if($('a-notes'))$('a-notes').value=ask.notes;
+  if($('a-out'))$('a-out').textContent=ask.out||'Pensando…';
+  $('new-task').value=newTxt;
+}
+function renderLib(d){
+  const tot=docs.reduce((n,x)=>n+x.text.length,0);
+  panel.innerHTML=`<div class="p-head"><div><h2>${d.name}</h2><p>Lo que todo tu equipo de IA sabe de ti</p></div></div>
+    <div class="box"><h3>Contexto e instrucciones</h3>
+      <p class="note">Pega aquí las instrucciones de tu asistente político: ideario, prioridades, posición del grupo y estilo. Todo el equipo de IA las leerá antes de trabajar.</p>
+      <textarea id="ctx" maxlength="${CTXMAX}" placeholder="Ej.: Mis prioridades son la vivienda y los servicios públicos. Mi estilo es cercano y directo…"></textarea>
+      <div class="acts"><button class="btn" type="button" data-l="ctx">Guardar contexto</button></div>
+      ${lib.msg?`<p class="note">${esc(lib.msg)}</p>`:''}
+    </div>
+    <div class="box"><h3>Documentos</h3>
+      ${docs.length?`<ul class="docs">${docs.map(x=>`<li data-doc="${esc(x.id)}"><span class="dt">${esc(x.title)}<span class="dm">${words(x.text).toLocaleString('es-ES')} palabras</span></span>
+        <label class="tog"><input type="checkbox" data-al="1"${x.always?' checked':''}> Usar siempre</label>
+        <button class="ib" type="button" data-l="del" aria-label="Borrar documento" title="Borrar">✕</button></li>`).join('')}</ul>`:'<p class="empty">Aún no hay documentos. Sube el programa, el ROM, el presupuesto o cualquier texto de referencia.</p>'}
+      ${tot>BUDGET?'<p class="err">Hay mucho texto marcado. Cada agente leerá como máximo unas 25.000 palabras por petición: marca solo lo necesario.</p>':''}
+      <label class="f">Subir archivo (PDF, Word, TXT o Markdown)<input type="file" id="lib-file" accept=".pdf,.docx,.txt,.md,text/plain"></label>
+      <p class="note">O pega el texto directamente:</p>
+      <input type="text" id="lib-title" placeholder="Título del documento" maxlength="120" aria-label="Título del documento">
+      <textarea id="lib-text" placeholder="Pega aquí el contenido"></textarea>
+      <div class="acts"><button class="btn" type="button" data-l="add">Añadir documento</button></div>
+      <p class="note">Los PDF escaneados (imágenes) no se pueden leer. No subas documentos con datos personales.</p>
+    </div>`;
+  $('ctx').value=ctxDraft??ctx;$('lib-title').value=lib.title;$('lib-text').value=lib.text;
+}
+function saveLocalDocs(){try{localStorage.setItem(KEY+'-docs',JSON.stringify(docs))}catch(e){lib.msg='Sin nube, el documento solo se guarda mientras la página esté abierta.'}}
+async function addDoc(title,text){
+  text=text.trim();if(!text){lib.msg='El documento está vacío o no se ha podido leer.';renderPanel();return}
+  const cut=text.length>DOCMAX;const x={id:'d'+Date.now(),title:(title.trim()||'Documento sin título').slice(0,120),text:text.slice(0,DOCMAX),always:true,ts:Date.now()};
+  lib.msg=cut?'Documento añadido, pero recortado: era demasiado largo. Divídelo en partes si lo necesitas entero.':'Documento añadido.';
+  if(docsCol){try{await docsCol.doc(x.id).set({title:x.title,text:x.text,always:true,ts:x.ts})}catch(e){lib.msg=e&&e.code==='quota_exceeded'?'No hay espacio en la nube: borra algún documento.':'No se pudo guardar el documento. Inténtalo de nuevo.';renderPanel();return}}
+  else{docs.unshift(x);saveLocalDocs()}
+  lib.title='';lib.text='';renderPlan();renderPanel();
+}
+const loadLib=(src,name)=>new Promise((ok,ko)=>{if(window[name])return ok(window[name]);const sc=document.createElement('script');sc.src=src;sc.onload=()=>ok(window[name]);sc.onerror=ko;document.head.appendChild(sc)});
+async function readFile(f){
+  const n=f.name.toLowerCase();
+  if(n.endsWith('.pdf')){const lib=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
+    lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+    for(let i=1;i<=pdf.numPages&&out.length<DOCMAX;i++){const c=await(await pdf.getPage(i)).getTextContent();out+=c.items.map(it=>it.str+(it.hasEOL?'\n':' ')).join('')+'\n\n'}
+    return out}
+  if(n.endsWith('.docx')){const m=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','mammoth');
+    return (await m.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+  if(f.text)return await f.text();
+  return await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result));fr.onerror=ko;fr.readAsText(f)});
+}
+function renderTask(t,d){
+  const th=threads[t.id];
+  panel.innerHTML=`<button class="back" type="button" data-tk="back">← Volver a ${d.name}</button>
+    <div class="p-head" style="--c:${d.c}"><span class="av${d.k?' k':''}${sample?' on':''}">${d.agent[0].toUpperCase()}</span><div><h2>${esc(t.t)}</h2><p>${d.agent} · ${t.x?'Completada':'En curso'}${t.u?' · Urgente':''}</p></div></div>
+    <div class="acts" style="margin-top:12px"><button class="btn ghost" type="button" data-tk="x">${t.x?'Reabrir':'Marcar completada'}</button><button class="btn ghost" type="button" data-tk="u">${t.u?'Quitar urgente':'Marcar urgente'}</button></div>
+    ${sample?`<div class="ask" style="--c:${d.c}">
+      <label class="f">${th&&th.length?'Pide a '+d.agent+' que continúe, corrija o amplíe':'Qué necesitas para esta tarea'}<textarea id="t-text" placeholder="${th&&th.length?'Ej.: hazlo más corto y añade una propuesta sobre el coste':(webOK?'Explícalo con tus palabras; puedes pegar enlaces':'Explícalo con tus palabras y pega el material si hace falta (los enlaces no se abren)')}"></textarea></label>
+      <div class="acts"><label class="attach">Adjuntar archivo o captura<input type="file" id="a-file" multiple accept=".pdf,.docx,.txt,.md,.csv,.ics,text/plain${imgOK?',image/png,image/jpeg,image/webp':''}"></label>
+      ${langSel('a-lang',' style="width:auto"')}</div>
+      ${ask.files.length?`<div class="chips">${ask.files.map((f,i)=>`<span class="chip">${f.img?'Imagen: ':''}${esc(f.name)}<button class="ib" type="button" data-rm="${i}" aria-label="Quitar adjunto">✕</button></span>`).join('')}</div>`:''}
+      <div class="acts"><button class="btn red" type="button" data-tk="send"${tk.busy||th===undefined?' disabled':''}>${tk.busy?d.agent+' está trabajando…':'Enviar a '+d.agent}</button>${tk.busy?'<button class="btn ghost" type="button" data-b="stop">Parar</button>':''}</div>
+      ${tk.err?`<p class="err">${esc(tk.err)}</p>`:''}
+    </div>`:`<p class="note" style="margin-top:12px">Para trabajar con ${d.agent}, abre esta página en claude.ai con la sesión iniciada.</p>`}
+    <h3>Historial${th&&th.length?' · lo más reciente primero':''}</h3>
+    <div style="--c:${d.c}">${tk.busy?`<div class="turn me"><b>Tú · ahora</b><div class="q">${esc(tk.q.length>600?tk.q.slice(0,600)+'…':tk.q)}</div></div><div class="turn"><b>${d.agent}</b><div class="out${tk.out?'':' wait'}" id="t-out"></div></div>`:''}
+    ${th===undefined?'<p class="empty">Cargando…</p>':th.length?th.map((x,i)=>({x,i})).reverse().map(({x,i})=>turnHtml(x.q,x.a,d,i)).join('<hr class="sep">'):`<p class="empty">Aún no habéis trabajado esta tarea. Explica a ${d.agent} qué necesitas.</p>`}</div>`;
+  if($('t-text'))$('t-text').value=tk.text;
+  if($('t-out'))$('t-out').textContent=tk.out||'Pensando…';
+}
+function turnHtml(q,a,d,i){
+  const long=q.length>600;
+  return `<div class="turn me"><b>Tú</b>${long?`<details><summary class="note" style="cursor:pointer;min-height:32px">${esc(q.slice(0,200))}… (ver todo)</summary><div class="q">${esc(q)}</div></details>`:`<div class="q">${esc(q)}</div>`}</div>
+    <div class="turn"><b>${d.agent}</b><div class="out">${esc(a)}</div><div class="acts"><button class="btn ghost" type="button" data-cp="${i}">Copiar</button></div></div>`;
+}
+const cleanTurns=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.q==='string'&&typeof x.a==='string').map(x=>({q:x.q.slice(0,40000),a:x.a.slice(0,40000),ts:+x.ts||0})):[];
+function loadThread(id){
+  if(threads[id]!==undefined)return;
+  const t=tasks.find(x=>x.id===id);const legacy=t&&t.r?[{q:'Trabajo guardado desde la sala',a:t.r,ts:0}]:[];
+  let loc=null;try{loc=JSON.parse(localStorage.getItem(KEY+'-th-'+id))}catch(e){}
+  if(!threadsCol){threads[id]=loc?cleanTurns(loc):legacy;return}
+  threadsCol.doc(id).get().then(sn=>{threads[id]=sn.exists?cleanTurns(sn.data().turns):(loc?cleanTurns(loc):legacy);if(openTask===id)renderPanel()})
+    .catch(()=>{threads[id]=loc?cleanTurns(loc):legacy;if(openTask===id)renderPanel()});
+}
+async function saveThread(id){
+  const th=threads[id];if(!th)return;
+  while(th.length>2&&JSON.stringify(th).length>200000)th.splice(1,1);
+  try{localStorage.setItem(KEY+'-th-'+id,JSON.stringify(th))}catch(e){}
+  if(threadsCol){try{await threadsCol.doc(id).set({turns:th,ts:Date.now()})}catch(e){tk.err='No se pudo guardar el historial en la nube.'}}
+}
+function dropThread(id){delete threads[id];try{localStorage.removeItem(KEY+'-th-'+id)}catch(e){}if(threadsCol)threadsCol.doc(id).delete().catch(()=>{})}
+function openTaskView(id){openTask=id;tk.text='';tk.err='';tk.out='';ask.files=[];loadThread(id);renderPanel();
+  if(window.innerWidth<=900)panel.scrollIntoView({block:'start'})}
+function who(d){
+  const ar=cfg.areas.map(a=>a.name);
+  return `Eres ${d.agent}, del equipo de apoyo de ${cfg.nombre?cfg.nombre+', ':''}${cfg.cargo||'concejal o concejala'} del Ayuntamiento de ${cfg.municipio||'un municipio español'}${cfg.comunidad?' ('+cfg.comunidad+')':''}, del grupo ${cfg.partido||'municipal'}, que está en ${cfg.rol==='gobierno'?'el gobierno municipal':'la oposición'}${ar.length?(cfg.rol==='gobierno'?' y lleva las áreas de ':' y sigue especialmente las áreas de ')+ar.join(', '):''}. Tu especialidad: ${d.spec}.${cfg.rol==='gobierno'?'':' Como grupo de oposición, el trabajo se centra en el control y la fiscalización del gobierno, las propuestas alternativas y la defensa de sus posiciones en el Pleno.'}`;
+}
+function head(d){
+  return `${who(d)}
+
+${ctx.trim()?`Contexto e instrucciones de la persona a la que asistes (de su asistente político). Tenlos en cuenta en posicionamiento y estilo, sin que contradigan las reglas:
+<<<
+${ctx.trim()}
+>>>
+
+`:''}${docText()}`;
+}
+function rules(){
+  return `Reglas:
+- No inventes datos, importes, fechas ni normativa. Si falta información, escríbelo como [pendiente de confirmar: …].
+- Distingue los hechos de las valoraciones.
+- Si una parte del trabajo es de otra especialidad, puedes consultar al equipo con consultar_companero; no lo uses para lo que puedes hacer tú.
+${webOK?'- Puedes buscar en internet y leer páginas con tus herramientas: úsalas cuando haya enlaces o haga falta información actual o normativa vigente, y cita al final las fuentes con su URL. No inventes enlaces.':'- No tienes acceso a internet: si recibes un enlace, di que no puedes abrirlo y pide que se pegue el texto o se adjunte el documento.'}
+- Usa un lenguaje inclusivo y no sexista, natural y sin abusar de desdoblamientos: prefiere términos colectivos o neutros (la ciudadanía, el vecindario, el personal municipal, la población).
+- Tono profesional, claro y sencillo. Si usas un término jurídico, explícalo en pocas palabras.
+- Formato: texto plano. Títulos en su propia línea, sin símbolos # ni asteriscos. Listas con guion.
+- Normativa: aplica la estatal${cfg.comunidad?' y la de '+cfg.comunidad:''}. Si no estás seguro de una norma autonómica o local, dilo.
+- Idioma de la respuesta: ${LANGP[ask.lang]||'castellano'}.
+`;
+}
+const attText=()=>ask.files.filter(f=>!f.img).map(f=>`Documento adjunto: «${f.name}»\n<<<\n${f.text}\n>>>\n\n`).join('')+(ask.files.some(f=>f.img)?'Se adjuntan imágenes (por ejemplo, capturas): léelas con atención y úsalas como material de trabajo.\n\n':'');
+async function runThread(){
+  const t=tasks.find(x=>x.id===openTask);if(!t)return;const d=ROOMS.find(x=>x.id===t.d);const th=threads[t.id];if(!th)return;
+  if(!tk.text.trim()&&!ask.files.length){tk.err='Escribe primero qué necesitas.';renderPanel();return}
+  const q=(attText()+tk.text.trim()).slice(0,40000);
+  const tail=`\nEstás trabajando en esta tarea: «${t.t}». Continúa el trabajo según la nueva petición, manteniendo la coherencia con lo ya hecho.\n\n`;
+  // Intento 1: conversación completa
+  const full=()=>{const intro=head(d)+rules()+tail;const m=[];
+    if(th.length){m.push({role:'user',content:intro+'Primera petición:\n'+th[0].q},{role:'assistant',content:th[0].a});
+      for(const x of th.slice(1))m.push({role:'user',content:x.q},{role:'assistant',content:x.a});
+      m.push({role:'user',content:q})}else m.push({role:'user',content:intro+q});
+    let size=m.reduce((n,x)=>n+x.content.length,0);
+    while(m.length>3&&size>320000){size-=m[2].content.length+m[3].content.length;m.splice(2,2)}
+    return m};
+  // Intento 2: texto único y ligero (sin documentos largos, historial resumido)
+  const lite=()=>{const cut=(x,n)=>x.length>n?x.slice(0,n)+' […]':x;
+    const keep=th.length>4?[th[0],...th.slice(-3)]:th;
+    const hist=keep.map(x=>`PETICIÓN:\n${cut(x.q,6000)}\n\n${d.agent.toUpperCase()}:\n${cut(x.a,12000)}`).join('\n\n---\n\n');
+    return `${who(d)}\n\n${ctx.trim()?'Contexto de la persona a la que asistes:\n<<<\n'+cut(ctx.trim(),8000)+'\n>>>\n\n':''}${rules()}${tail}${hist?'Historial de la tarea:\n<<<\n'+hist+'\n>>>\n\n':''}Nueva petición:\n<<<\n${q}\n>>>`};
+  tk.busy=true;tk.err='';tk.out='';tk.q=q;renderPanel();
+  ctrl=new AbortController();const imgs=ask.files.filter(f=>f.img).map(f=>f.blob);
+  consLog=[];const opts={signal:ctrl.signal,cache:false,modelTier:'complex',tools:[...webTools(),...consultTool(d)],...(imgs.length?{images:imgs}:{}),onText:({text})=>{tk.out=text;const o=$('t-out');if(o){o.textContent=text;o.classList.remove('wait')}}};
+  let ok=false,last=null;
+  for(const build of [full,lite]){
+    try{const r=await sample(build(),opts);tk.out=(r.text||tk.out)+consNote();if(r.truncated)tk.out+='\n\n[El texto se ha cortado por su longitud.]';ok=true;break}
+    catch(e){last=e;
+      if(ctrl.signal.aborted||(e&&(e.name==='AbortError'||e.code==='not_granted'||e.code==='rate_limited')))break;
+      tk.out='';const o=$('t-out');if(o){o.textContent='Reintentando…';o.classList.add('wait')}}
+  }
+  if(!ok){const e=last||{};
+    if(e.code==='not_granted')sample=null;
+    else if(e.code==='rate_limited')tk.err='Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.';
+    else if(!ctrl.signal.aborted)tk.err=d.agent+' no ha podido terminar. Detalle técnico: '+String(e.code||e.name||'error')+(e.message?' · '+String(e.message).slice(0,160):'');
+    tk.out=e.text||'';}
+  if(tk.out.trim()){th.push({q,a:tk.out+(ok?'':'\n\n[Respuesta incompleta]'),ts:Date.now()});t.n=th.length;tk.text='';ask.files=[];saveThread(t.id)}
+  tk.busy=false;tk.out='';ctrl=null;render();
+}
+function renderHead(){
+  $('h1').textContent=cfg.nombre?'Oficina de '+cfg.nombre:'Oficina de concejalía';
+  $('sub').textContent=cfg.municipio?[cfg.cargo,cfg.municipio,cfg.rol==='gobierno'?'Gobierno municipal':'Oposición',cfg.partido].filter(Boolean).join(' · ')+'. Cada sala tiene un agente de IA: púlsala para trabajar con él.':'Empieza por la Configuración: municipio, cargo y áreas.';
+}
+function renderCfg(){
+  if(!cfgD)cfgD=JSON.parse(JSON.stringify(cfg));
+  const used=new Set(cfgD.areas.map(a=>a.name));
+  const inp=(id,lab,val,ph)=>`<label class="f">${lab}<input type="text" id="${id}" value="${esc(val)}" placeholder="${ph||''}" maxlength="80"></label>`;
+  panel.innerHTML=`<div class="p-head"><div><h2>Configuración</h2><p>Adapta la oficina a tu municipio y a tu trabajo</p></div></div>
+    <div class="box">
+      <div class="row2">${inp('c-nombre','Tu nombre (opcional)',cfgD.nombre,'Ej.: Ana')}${inp('c-cargo','Cargo',cfgD.cargo,'Concejal/a, portavoz…')}</div>
+      <div class="row2">${inp('c-mun','Municipio',cfgD.municipio,'Ej.: Getafe')}<label class="f">Comunidad autónoma<select id="c-com"><option value="">Elige…</option>${COMUNIDADES.map(c=>`<option${cfgD.comunidad===c?' selected':''}>${c}</option>`).join('')}</select></label></div>
+      <div class="row2"><label class="f">Situación<select id="c-rol"><option value="oposicion"${cfgD.rol!=='gobierno'?' selected':''}>Oposición</option><option value="gobierno"${cfgD.rol==='gobierno'?' selected':''}>Gobierno municipal</option></select></label>${inp('c-par','Partido o grupo',cfgD.partido,'IU')}</div>
+      ${inp('c-jefe','Nombre de tu jefatura de gabinete IA',cfgD.jefe,'marIA')}
+    </div>
+    <div class="box"><h3>Áreas</h3>
+      <p class="note">En el gobierno, tus delegaciones. En la oposición, las áreas que sigues. Cada una tendrá su sala y su agente, cuyo nombre puedes cambiar.</p>
+      ${cfgD.areas.length?`<ul class="docs">${cfgD.areas.map((a,i)=>`<li><span class="dt">${esc(a.name)}</span><input type="text" data-ag="${i}" value="${esc(a.agent)}" aria-label="Nombre del agente" maxlength="30" style="width:8.5em"><button class="ib" type="button" data-ra="${i}" aria-label="Quitar área">✕</button></li>`).join('')}</ul>`:'<p class="empty">Aún no has añadido áreas.</p>'}
+      <div class="row2"><select id="c-preset" aria-label="Área habitual"><option value="">Añadir un área habitual…</option>${Object.keys(PRESETS).filter(k=>!used.has(k)).map(k=>`<option>${k}</option>`).join('')}</select>
+        <span style="display:flex;gap:8px"><input type="text" id="c-custom" placeholder="U otra área" maxlength="60" aria-label="Otra área"><button class="btn ghost" type="button" data-c="custom">Añadir</button></span></div>
+    </div>
+    <div class="acts" style="margin-top:14px"><button class="btn red" type="button" data-c="save">Guardar configuración</button></div>
+    ${cfgMsg?`<p class="note" style="margin-top:8px">${esc(cfgMsg)}</p>`:''}
+    <p class="note" style="margin-top:12px">Tus datos se guardan en tu propia cuenta de Claude. No pongas datos personales del vecindario ni del personal municipal.</p>`;
+}
+function addArea(n){n=(n||'').trim().slice(0,60);if(!n||cfgD.areas.length>=12||cfgD.areas.some(a=>a.name.toLowerCase()===n.toLowerCase()))return;
+  const taken=new Set([cfgD.jefe,...cfgD.areas.map(a=>a.agent),'Laia','Pau','Ferran']);cfgD.areas.push({name:n,agent:NAMES.find(x=>!taken.has(x))||'Agente'});renderCfg()}
+function saveCfg(){
+  const c=cleanCfg(cfgD);if(!c.municipio.trim()){cfgMsg='Indica al menos el municipio.';renderCfg();return}
+  cfg=c;cfgD=null;try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg))}catch(e){}
+  const first=sel==='config'&&!tasks.length;buildRooms();tasks=clean(tasks)||[];cfgMsg='Configuración guardada.';
+  if(first){sel='despacho';cfgMsg=''}render();
+}
+let mcp=null,webOK=false;const WEB='Parallel Search';
+function webNote(m){const o=$('a-out')||$('t-out');if(o&&o.classList.contains('wait'))o.textContent=m}
+function webErr(e){const c=e&&e.code;
+  if(c==='server_not_connected'||c==='needs_reauth')return 'El conector de búsqueda web no está conectado. Sigue sin internet y dilo.';
+  if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required')return 'No hay permiso para usar la búsqueda web. Sigue sin internet y dilo.';
+  return 'La búsqueda web ha fallado ('+(c||'error')+'). Sigue con lo que tengas y dilo.'}
+const webTools=()=>webOK?[
+ {name:'buscar_en_internet',description:'Busca en internet información actual: normativa vigente, BOE y boletines oficiales, webs municipales, noticias. Devuelve títulos, URL, fecha y extractos.',
+  inputSchema:{type:'object',properties:{objetivo:{type:'string',description:'Qué se busca, en una frase concreta'},consultas:{type:'array',items:{type:'string'},description:'De 1 a 3 consultas de 3 a 6 palabras'}},required:['objetivo','consultas']},
+  execute:async i=>{webNote('Buscando en internet…');try{const r=await mcp.callTool(WEB,'web_search',{objective:String(i.objetivo||'').slice(0,300),search_queries:(Array.isArray(i.consultas)&&i.consultas.length?i.consultas:[String(i.objetivo||'')]).slice(0,3).map(s=>String(s).slice(0,80))});
+    const p=r.payload||{};return {resultados:(p.results||[]).slice(0,6).map(x=>({url:x.url,titulo:x.title,fecha:x.publish_date||null,extracto:(x.excerpts||[]).join('\n').slice(0,1500)}))}}catch(e){throw new Error(webErr(e))}}},
+ {name:'leer_paginas',description:'Lee páginas web concretas a partir de sus URL (por ejemplo, un enlace que te han pasado) y devuelve las partes relevantes para el objetivo.',
+  inputSchema:{type:'object',properties:{urls:{type:'array',items:{type:'string'},description:'De 1 a 5 URL completas (https://…)'},objetivo:{type:'string',description:'Qué información se busca en esas páginas'}},required:['urls','objetivo']},
+  execute:async i=>{webNote('Leyendo la página…');const urls=(Array.isArray(i.urls)?i.urls:[]).map(String).filter(u=>/^https?:\/\//.test(u)).slice(0,5);if(!urls.length)throw new Error('Ninguna URL válida.');
+    try{const r=await mcp.callTool(WEB,'web_fetch',{urls,objective:String(i.objetivo||'').slice(0,200)});const p=r.payload||{};
+      return {paginas:(p.results||[]).map(x=>({url:x.url,titulo:x.title,texto:(x.excerpts||[]).join('\n').slice(0,12000)})),errores:(p.errors||[]).slice(0,5)}}catch(e){throw new Error(webErr(e))}}}
+]:[];
+let consLog=[];
+function consultTool(me){
+  const others=ROOMS.filter(r=>r.modes&&r.id!==me.id);
+  if(!others.length)return [];
+  return [{name:'consultar_companero',
+    description:'Pide algo a otra persona del equipo de IA y recibe su respuesta. Úsalo cuando una parte del trabajo corresponda a otra especialidad. Equipo: '+others.map(r=>r.agent+' ('+r.name+')').join(', ')+'. Como mucho 4 consultas por petición.',
+    inputSchema:{type:'object',properties:{agente:{type:'string',enum:others.map(r=>r.agent),description:'A quién consultas'},pregunta:{type:'string',description:'Petición clara y autosuficiente, con el material necesario'},formato:{type:'string',enum:['breve','completo'],description:'breve: respuesta concreta para incorporar a tu trabajo; completo: pieza terminada y lista para usar'}},required:['agente','pregunta']},
+    execute:async i=>{
+      const d2=others.find(r=>r.agent===i.agente);if(!d2)throw new Error('No hay nadie con ese nombre en el equipo.');
+      if(consLog.length>=4)throw new Error('Has llegado al máximo de 4 consultas. Termina con lo que tienes.');
+      const full=i.formato==='completo',q=String(i.pregunta||'').slice(0,20000);
+      consLog.push({agent:d2.agent,room:d2.name,q});webNote('Consultando a '+d2.agent+'…');
+      const cut=(x,n)=>x.length>n?x.slice(0,n)+' […]':x;
+      const p=`${who(d2)}\n\n${ctx.trim()?'Contexto de la persona a la que asistes:\n<<<\n'+cut(ctx.trim(),6000)+'\n>>>\n\n':''}${rules()}\n${me.agent}, del equipo (${me.name}), te hace esta petición. ${full?'Entrega el trabajo completo y listo para usar.':'Responde de forma concreta y breve (máximo unas 400 palabras), solo con lo que te pide.'}\n<<<\n${q}\n>>>`;
+      let r;try{r=await sample(p,{cache:false,modelTier:'complex',...(webOK?{tools:webTools()}:{})})}catch(e){throw new Error(d2.agent+' no ha podido responder ('+((e&&e.code)||'error')+').')}
+      const ans=String(r&&r.text||'').trim();if(!ans)throw new Error(d2.agent+' no ha devuelto respuesta.');
+      if(full){const id='t'+Date.now()+Math.random().toString(36).slice(2,6);
+        threads[id]=[{q:'Encargo de '+me.agent+':\n\n'+q,a:ans,ts:Date.now()}];
+        tasks.push({id,d:d2.id,t:('Encargo de '+me.agent+': '+q.split('\n').find(l=>l.trim()).trim()).slice(0,110),u:false,x:false,n:1});
+        saveThread(id);persist();renderPlan();renderKpis();consLog[consLog.length-1].saved=true}
+      return {agente:d2.agent,respuesta:ans.slice(0,30000)};
+    }}];
+}
+const consNote=()=>consLog.length?'\n\n———\nConsultas al equipo: '+consLog.map(c=>c.agent+' ('+c.room+')'+(c.saved?', guardado como tarea en su sala':'')).join('; ')+'.':'';
+let desk=null;
+function renderKpis(){
+  $('k-open').textContent=tasks.filter(t=>!t.x).length;
+  const nu=tasks.filter(t=>!t.x&&t.u).length;$('k-urg').textContent=nu;
+  if(desk&&desk.app)desk.app.dock.setBadge(nu?String(nu):'').catch(()=>{});
+  $('k-done').textContent=tasks.filter(t=>t.x).length;
+}
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify(tasks));localStorage.setItem(KEY+'-sel',sel);localStorage.setItem(KEY+'-ctx',ctx);localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg))}catch(e){}
+  if(ref)queueWrite();
+}
+async function queueWrite(){
+  if(writing){pending=true;return}
+  const body=JSON.stringify({tasks,ctx,cfg});if(body===lastSent)return;
+  writing=true;
+  try{await ref.set({...JSON.parse(body),ts:Date.now()});lastSent=body;syncEl.textContent='Guardado en la nube: lo verás igual en el móvil y en el ordenador.'}
+  catch(e){syncEl.textContent=e&&e.code==='quota_exceeded'?'No se pudo guardar en la nube: espacio lleno. Borra trabajos antiguos.':'No se pudo guardar en la nube. Se mantiene en este navegador.'}
+  writing=false;if(pending){pending=false;queueWrite()}
+}
+const render=()=>{renderHead();renderPlan();renderPanel();renderKpis();persist()};
+
+function docText(){
+  let left=BUDGET,out='';
+  for(const x of picked()){if(left<=0)break;const t=x.text.slice(0,left);left-=t.length;
+    out+=`Documento de referencia: «${x.title}»${t.length<x.text.length?' (recortado)':''}\n<<<\n${t}\n>>>\n\n`}
+  return out?'Documentos de referencia. Úsalos como fuente y cítalos por su título cuando te apoyes en ellos:\n\n'+out:'';
+}
+function prompt(){
+  const d=ROOMS.find(x=>x.id===sel),m=d.modes[ask.mode];
+  const open=m.withTasks?tasks.filter(t=>!t.x).map(t=>'- ['+(ROOMS.find(r=>r.id===t.d)||{name:''}).name+'] '+t.t+(t.u?' (urgente)':'')).join('\n'):'';
+  return `${head(d)}Tarea: ${m.how}
+
+${rules()}${ask.notes.trim()?`\nIndicaciones adicionales: ${ask.notes.trim()}\n`:''}
+${open?`Tareas abiertas:\n${open}\n\n`:''}${attText()}Texto de trabajo:
+<<<
+${ask.text.trim()}
+>>>`;
+}
+let ctrl=null;
+async function run(){
+  const dd=ROOMS.find(x=>x.id===sel);if(!ask.text.trim()&&!ask.files.length&&!dd.modes[ask.mode].withTasks){ask.err=ask.mode==='otro'?'Escribe primero qué necesitas.':'Pega primero el texto con el que debe trabajar '+dd.agent+'.';renderPanel();return}
+  ask.busy=true;ask.err='';ask.out='';renderPanel();
+  ctrl=new AbortController();
+  try{
+    const imgs=ask.files.filter(f=>f.img).map(f=>f.blob);
+    consLog=[];const r=await sample(prompt(),{signal:ctrl.signal,cache:false,modelTier:'complex',tools:[...webTools(),...consultTool(dd)],...(imgs.length?{images:imgs}:{}),onText:({text})=>{ask.out=text;const o=$('a-out');if(o){o.textContent=text;o.classList.remove('wait')}}});
+    ask.out=(r.text||ask.out)+consNote();if(r.truncated)ask.out+='\n\n[El texto se ha cortado por su longitud.]';
+  }catch(e){
+    if(e&&e.code==='not_granted'){sample=null}
+    else if(e&&e.code==='rate_limited')ask.err='Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.';
+    else if(!(e&&e.name==='AbortError')&&!(ctrl&&ctrl.signal.aborted))ask.err=dd.agent+' no ha podido terminar. Detalle técnico: '+String(e&&(e.code||e.name)||'error')+(e&&e.message?' · '+String(e.message).slice(0,160):'');
+    if(e&&e.text)ask.out=e.text;
+  }
+  ask.busy=false;ctrl=null;renderPlan();renderPanel();
+}
+
+plan.addEventListener('click',e=>{const r=e.target.closest('.room');if(!r||(ask.busy||tk.busy)&&r.dataset.id!==sel)return;openTask=null;tk.err='';cfgD=null;cfgMsg='';if(r.dataset.id!==sel){ask.out='';ask.err='';ask.mode='';ask.files=[]}sel=r.dataset.id;render();
+  if(window.innerWidth<=900)panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+panel.addEventListener('input',e=>{const id=e.target.id;
+  if(cfgD){const m={'c-nombre':'nombre','c-cargo':'cargo','c-mun':'municipio','c-par':'partido','c-jefe':'jefe'};
+    if(m[id]){cfgD[m[id]]=e.target.value;return}if(e.target.dataset.ag){cfgD.areas[+e.target.dataset.ag].agent=e.target.value;return}}
+  if(id==='ctx')ctxDraft=e.target.value;else if(id==='lib-title')lib.title=e.target.value;else if(id==='lib-text')lib.text=e.target.value;else
+  if(id==='t-text')tk.text=e.target.value;else if(id==='a-text')ask.text=e.target.value;else if(id==='a-notes')ask.notes=e.target.value;else if(id==='new-task')newTxt=e.target.value});
+panel.addEventListener('change',async e=>{
+  const t=e.target;
+  if(cfgD){if(t.id==='c-com'){cfgD.comunidad=t.value;return}if(t.id==='c-rol'){cfgD.rol=t.value;return}if(t.id==='c-preset'&&t.value){addArea(t.value);return}}
+  if(t.id==='a-file'&&t.files.length){
+    for(const f of [...t.files].slice(0,6)){
+      if(/^image\//.test(f.type)){if(!imgOK)continue;if(f.size>5e6){ask.err='«'+f.name+'» pesa demasiado (máximo 5 MB).';continue}ask.files.push({name:f.name,img:true,blob:f});continue}
+      try{const tx=(await readFile(f)).trim();if(tx)ask.files.push({name:f.name,text:tx.slice(0,DOCMAX)});else ask.err='No se ha podido leer «'+f.name+'».'}catch(_){ask.err='No se ha podido leer «'+f.name+'».'}
+    }
+    renderPanel();return}
+  if(t.dataset.pick){ask.pick=new Set([...panel.querySelectorAll('[data-pick]:checked')].map(i=>i.dataset.pick));return}
+  if(t.dataset.al){const id=t.closest('li').dataset.doc,x=docs.find(z=>z.id===id);if(!x)return;x.always=t.checked;ask.pick=null;
+    if(docsCol){try{await docsCol.doc(id).update({always:t.checked})}catch(_){}}else saveLocalDocs();return}
+  if(t.id==='lib-file'&&t.files[0]){const f=t.files[0];lib.msg='Leyendo «'+f.name+'»…';renderPanel();
+    try{await addDoc(f.name.replace(/\.[^.]+$/,''),await readFile(f))}catch(_){lib.msg='No se pudo leer el archivo. Prueba a copiar y pegar el texto.';renderPanel()}return}if(e.target.id==='a-mode')ask.mode=e.target.value;if(e.target.id==='a-lang')ask.lang=e.target.value});
+panel.addEventListener('click',e=>{
+  const cb=e.target.closest('[data-c],[data-ra]');
+  if(cb&&cfgD){if(cb.dataset.ra!==undefined){cfgD.areas.splice(+cb.dataset.ra,1);renderCfg()}else if(cb.dataset.c==='custom')addArea($('c-custom').value);else if(cb.dataset.c==='save')saveCfg();return}
+  const tb=e.target.closest('[data-tk]');
+  if(tb){const k=tb.dataset.tk,t=tasks.find(x=>x.id===openTask);
+    if(k==='back'){if(tk.busy)return;openTask=null;tk.err='';ask.files=[];renderPanel()}
+    else if(k==='send')runThread();
+    else if(t&&k==='x'){t.x=!t.x;render()}
+    else if(t&&k==='u'){t.u=!t.u;render()}
+    return}
+  const cp=e.target.closest('[data-cp]');
+  if(cp){const th=threads[openTask];const txt=th&&th[+cp.dataset.cp]?th[+cp.dataset.cp].a:'';
+    try{navigator.clipboard.writeText(txt).then(()=>{cp.textContent='Copiado'},()=>{cp.textContent='No se pudo copiar'})}catch(_){cp.textContent='No se pudo copiar'}return}
+  const rm=e.target.closest('[data-rm]');if(rm){ask.files.splice(+rm.dataset.rm,1);renderPanel();return}
+  const l=e.target.closest('[data-l]');
+  if(l){const k=l.dataset.l;
+    if(k==='ctx'){ctx=(ctxDraft??ctx).slice(0,CTXMAX);ctxDraft=null;lib.msg='Contexto guardado. Los agentes ya lo usan.';render()}
+    else if(k==='add')addDoc(lib.title,lib.text);
+    else if(k==='del'){const id=l.closest('li').dataset.doc;
+      if(docsCol)docsCol.doc(id).delete().catch(()=>{});else{docs=docs.filter(z=>z.id!==id);saveLocalDocs();renderPlan();renderPanel()}}
+    return}
+  const b=e.target.closest('[data-b]');
+  if(b){const k=b.dataset.b;
+    if(k==='run')run();
+    else if(k==='stop'&&ctrl)ctrl.abort();
+    else if(k==='clear'){ask.out='';ask.err='';renderPanel()}
+    else if(k==='copy'){try{navigator.clipboard.writeText(ask.out).then(()=>{b.textContent='Copiado'},()=>{b.textContent='No se pudo copiar'})}catch(_){b.textContent='No se pudo copiar'}}
+    else if(k==='keep'){const m=ROOMS.find(x=>x.id===sel).modes[ask.mode];const first=ask.text.trim().split('\n').find(l=>l.trim())||'';
+      const id='t'+Date.now();
+      const q=(m.label+(ask.notes.trim()?'. Indicaciones: '+ask.notes.trim():'')+'\n\n'+attText()+ask.text.trim()).slice(0,40000);
+      threads[id]=[{q,a:ask.out.slice(0,40000),ts:Date.now()}];
+      tasks.push({id,d:sel,t:(m.task+(first?': '+first.trim().slice(0,70):'')),u:false,x:false,n:1});
+      ask.out='';ask.text='';ask.notes='';ask.files=[];saveThread(id);render();openTaskView(id)}
+    return}
+  const a=e.target.closest('[data-a]');if(!a)return;const id=a.closest('li').dataset.t;
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  if(a.dataset.a==='open'){openTaskView(t.id);return}
+  if(a.dataset.a==='x')t.x=!t.x;else if(a.dataset.a==='u')t.u=!t.u;else{tasks=tasks.filter(x=>x!==t);dropThread(t.id)}render()});
+panel.addEventListener('submit',e=>{e.preventDefault();const v=newTxt.trim();if(!v)return;
+  tasks.push({id:'t'+Date.now(),d:sel,t:v,u:$('new-urg').checked,x:false});newTxt='';render();$('new-task').focus()});
+render();
+
+function drawIcon(){
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');
+  g.fillStyle='#ffffff';g.fillRect(0,0,256,256);g.fillStyle='#111418';g.fillRect(0,0,256,256);
+  const cells=[[16,16,108,72,'#ffffff','#111418'],[132,16,108,72,'#ffffff','#e6261f'],[16,96,108,72,'#ffffff','#0891b2'],[132,96,108,72,'#ffffff','#0a5cff'],[16,176,224,64,'#ffffff','#00a05a']];
+  for(const[x,y,w,h,f,c]of cells){g.fillStyle=f;g.fillRect(x,y,w,h);g.fillStyle=c;g.fillRect(x,y+h-14,w,14)}
+  return cv.toDataURL('image/png');
+}
+(async()=>{
+  const c=window.claude;if(!c||!c.use)return;
+  c.use('mcp').then(async m=>{if(!m)return;mcp=m;try{const l=await m.listTools(WEB);webOK=(l.servers||[]).some(x=>x.server===WEB)}catch(_){webOK=false}if(!ask.busy&&!tk.busy)renderPanel()}).catch(()=>{});
+  c.use('desktop').then(async dk=>{
+    if(dk&&dk.app){desk=dk;dk.app.dock.setIcon(drawIcon()).catch(()=>{});renderKpis();return}
+    const st=dk&&dk.install?await dk.install.state().catch(()=>'unavailable'):'unavailable';
+    if(st!=='available')return;
+    const b=$('install');b.hidden=false;
+    b.addEventListener('click',()=>{dk.install.request().then(r=>{if(r==='installed')b.hidden=true;else if(r==='failed')b.textContent='No se pudo instalar'}).catch(()=>{})});
+  }).catch(()=>{});
+  c.use('sample').then(async s=>{if(s){sample=s;try{imgOK=!!(s.limits&&(await s.limits()).images)}catch(_){}renderPlan();if(!ask.busy)renderPanel()}}).catch(()=>{});
+  try{
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!db||!user)return;
+    const uid=await user.id();if(!uid)return;
+    const r=db.doc('data/users/'+uid+'/oficina');threadsCol=r.collection('threads');
+    const col=r.collection('docs');let firstDocs=true;
+    col.onSnapshot(snap=>{
+      if(snap.metadata.fromCache)return;
+      docsCol=col;
+      const remote=cleanDocs(snap.docs.map(x=>({id:x.id,...x.data()})));
+      if(firstDocs){firstDocs=false;const miss=docs.filter(x=>!remote.some(y=>y.id===x.id));
+        (async()=>{for(const x of miss){try{await col.doc(x.id).set({title:x.title,text:x.text,always:x.always,ts:x.ts})}catch(_){}}})();
+        if(miss.length)return}
+      docs=remote;try{localStorage.removeItem(KEY+'-docs')}catch(e){}
+      renderPlan();if(sel==='biblioteca')renderPanel();else if(!ask.busy&&!ask.out)renderPanel();
+    },()=>{docsCol=null});
+    syncEl.textContent='Conectando con la nube…';
+    const timer=setTimeout(()=>{syncEl.textContent='No se llega a la nube todavía. Se guarda en este navegador.'},10000);
+    r.onSnapshot(snap=>{
+      if(snap.metadata.hasPendingWrites)return;
+      if(!snap.metadata.fromCache)clearTimeout(timer);
+      ref=r;
+      if(snap.exists){const sd=snap.data(),inc=clean(sd.tasks),ic=typeof sd.ctx==='string'?sd.ctx.slice(0,CTXMAX):'';
+        const icfg=cleanCfg(sd.cfg);if(icfg&&JSON.stringify(icfg)!==JSON.stringify(cfg)&&!cfgD){cfg=icfg;try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg))}catch(e){}buildRooms();tasks=clean(tasks)||[];if(!ROOMS.some(x=>x.id===sel))sel='despacho';renderHead();renderPlan();renderPanel()}
+        if(ic!==ctx&&ctxDraft===null){ctx=ic;try{localStorage.setItem(KEY+'-ctx',ctx)}catch(e){}renderPlan();if(sel==='biblioteca')renderPanel()}
+        if(inc){const j=JSON.stringify(inc);lastSent=JSON.stringify({tasks:inc,ctx,cfg});
+          if(j!==JSON.stringify(tasks)&&!ask.busy){tasks=inc;renderPlan();renderPanel();renderKpis();try{localStorage.setItem(KEY,j)}catch(e){}}}
+        if(!snap.metadata.fromCache)syncEl.textContent='Guardado en la nube: lo verás igual en el móvil y en el ordenador.';
+      }else if(!snap.metadata.fromCache){queueWrite()}
+    },()=>{clearTimeout(timer);ref=null;docsCol=null;syncEl.textContent='Sin conexión con la nube. Se guarda en este navegador.'});
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
