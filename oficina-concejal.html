@@ -230,7 +230,7 @@ const PARTIDO={id:'partido',name:'Programa electoral',agent:'Ferran',role:'Redac
    facil:{label:'Versión fácil o resumen',task:'Versión resumida del programa',
     how:'Convierte el texto en una versión breve y fácil de leer para cualquier persona: frases cortas, sin tecnicismos, con las 5 a 10 ideas clave. Sirve para folletos y redes.'}}};
 const COORD={label:'Coordinar un encargo con el equipo',task:'Encargo coordinado',
-  how:'Actúas como coordinadora del equipo. 1) Divide el encargo en piezas. 2) Encarga cada pieza al agente más adecuado con la herramienta consultar_companero, con formato "completo" y una petición clara y autosuficiente (incluye el material que necesite, porque no ve este mensaje). 3) Haz tú las piezas que te correspondan. 4) Revisa que todo sea coherente y entrega el paquete final ordenado: un apartado por pieza, con un título que diga quién la ha preparado. Empieza con un índice de 2 a 5 líneas.'};
+  how:'Actúas como coordinadora del equipo. 1) Divide el encargo en piezas. 2) Encarga cada pieza al agente más adecuado con consultar_companero en formato "completo", con una petición clara y autosuficiente (incluye fechas, datos y el material que necesite, porque no ve este mensaje). Esos encargos se trabajan en segundo plano y aparecerán como tareas en la sala de cada agente: no recibirás su resultado. 3) Si necesitas un dato rápido para tu propia parte, usa el formato "breve". 4) Entrega: un índice breve, la lista de encargos (quién hace qué y para cuándo), tu propia aportación y los próximos pasos.'};
 let D=[],ROOMS=[];
 const CFG0={nombre:'',municipio:'',comunidad:'',cargo:'Concejal/a',rol:'oposicion',partido:'IU',jefe:'marIA',areas:[]};
 let cfg={...CFG0};
@@ -261,7 +261,7 @@ const LANGP={es:'castellano',ca:'català natural i administratiu',va:'valencià 
 const langSel=(id,extra)=>`<select id="${id}" aria-label="Idioma"${extra||''}>${Object.entries(LANGS).map(([k,v])=>`<option value="${k}"${ask.lang===k?' selected':''}>${v}</option>`).join('')}</select>`;
 const COMUNIDADES=['Andalucía','Aragón','Asturias','Illes Balears','Canarias','Cantabria','Castilla-La Mancha','Castilla y León','Cataluña','Comunitat Valenciana','Extremadura','Galicia','La Rioja','Comunidad de Madrid','Región de Murcia','Navarra','País Vasco','Ceuta','Melilla'];
 const fresh=()=>[];
-const clean=a=>Array.isArray(a)?a.filter(t=>t&&typeof t.t==='string'&&typeof t.d==='string').map(t=>({id:String(t.id||'t'+Math.random().toString(36).slice(2)),d:ROOMS.some(r=>r.id===t.d)?t.d:'despacho',t:t.t.slice(0,300),u:!!t.u,x:!!t.x,n:+t.n||0,...(typeof t.r==='string'?{r:t.r.slice(0,30000)}:{})})):null;
+const clean=a=>Array.isArray(a)?a.filter(t=>t&&typeof t.t==='string'&&typeof t.d==='string').map(t=>({id:String(t.id||'t'+Math.random().toString(36).slice(2)),d:ROOMS.some(r=>r.id===t.d)?t.d:'despacho',t:t.t.slice(0,300),u:!!t.u,x:!!t.x,n:+t.n||0,...(t.w?{w:+t.w}:{}),...(t.fail?{fail:1}:{}),...(typeof t.enc==='string'?{enc:t.enc.slice(0,4000)}:{}),...(typeof t.r==='string'?{r:t.r.slice(0,30000)}:{})})):null;
 let tasks,sel='pleno';
 try{tasks=clean(JSON.parse(localStorage.getItem(KEY)))||fresh()}catch(e){tasks=fresh()}
 try{sel=localStorage.getItem(KEY+'-sel')||sel}catch(e){}
@@ -340,7 +340,7 @@ function renderPanel(){
     <h3>Tareas</h3>
     <ul class="tasks">${ts.length?ts.map(t=>`<li class="${t.x?'done':''}" data-t="${esc(t.id)}">
       <button class="ib" data-a="x" type="button" aria-label="${t.x?'Reabrir':'Completar'}"><span class="chk">${t.x?'✓':''}</span></button>
-      <button class="t-open" type="button" data-a="open"><span class="tt">${esc(t.t)}</span><span class="tm">${t.n?t.n+(t.n===1?' intercambio':' intercambios')+' · ':''}Abrir para trabajar</span></button>
+      <button class="t-open" type="button" data-a="open"><span class="tt">${esc(t.t)}</span><span class="tm">${t.w&&Date.now()-t.w<1200000?d.agent+' está trabajando en el encargo…':(t.w||t.fail)&&!t.n?'Encargo sin terminar: ábrelo para pedirlo de nuevo':(t.n?t.n+(t.n===1?' intercambio':' intercambios')+' · ':'')+'Abrir para trabajar'}</span></button>
       <button class="ib star${t.u?' on':''}" data-a="u" type="button" aria-label="${t.u?'Quitar urgente':'Marcar urgente'}" title="Urgente">${t.u?'●':'○'}</button>
       <button class="ib" data-a="del" type="button" aria-label="Borrar tarea" title="Borrar">✕</button>
     </li>`).join(''):'<li class="empty" style="display:block">Sin tareas. Añade la primera.</li>'}</ul>
@@ -440,7 +440,7 @@ async function saveThread(id){
   if(threadsCol){try{await threadsCol.doc(id).set({turns:th,ts:Date.now()})}catch(e){tk.err='No se pudo guardar el historial en la nube.'}}
 }
 function dropThread(id){delete threads[id];try{localStorage.removeItem(KEY+'-th-'+id)}catch(e){}if(threadsCol)threadsCol.doc(id).delete().catch(()=>{})}
-function openTaskView(id){openTask=id;tk.text='';tk.err='';tk.out='';ask.files=[];loadThread(id);renderPanel();
+function openTaskView(id){openTask=id;tk.text='';{const t0=tasks.find(x=>x.id===id);if(t0&&t0.enc&&!t0.n)tk.text=t0.enc}tk.err='';tk.out='';ask.files=[];loadThread(id);renderPanel();
   if(window.innerWidth<=900)panel.scrollIntoView({block:'start'})}
 function who(d){
   const ar=cfg.areas.map(a=>a.name);
@@ -458,9 +458,10 @@ ${ctx.trim()}
 }
 function rules(){
   return `Reglas:
+- Hoy es ${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}. Tenlo en cuenta para fechas, plazos y años.
 - No inventes datos, importes, fechas ni normativa. Si falta información, escríbelo como [pendiente de confirmar: …].
 - Distingue los hechos de las valoraciones.
-- Si una parte del trabajo es de otra especialidad, puedes consultar al equipo con consultar_companero; no lo uses para lo que puedes hacer tú.
+- Si una parte del trabajo es de otra especialidad, puedes consultar al equipo con consultar_companero (breve para un dato rápido); no lo uses para lo que puedes hacer tú.
 ${webOK?'- Puedes buscar en internet y leer páginas con tus herramientas: úsalas cuando haya enlaces o haga falta información actual o normativa vigente, y cita al final las fuentes con su URL. No inventes enlaces.':'- No tienes acceso a internet: si recibes un enlace, di que no puedes abrirlo y pide que se pegue el texto o se adjunte el documento.'}
 - Usa un lenguaje inclusivo y no sexista, natural y sin abusar de desdoblamientos: prefiere términos colectivos o neutros (la ciudadanía, el vecindario, el personal municipal, la población).
 - Tono profesional, claro y sencillo. Si usas un término jurídico, explícalo en pocas palabras.
@@ -557,30 +558,48 @@ const webTools=()=>webOK?[
     try{const r=await mcp.callTool(WEB,'web_fetch',{urls,objective:String(i.objetivo||'').slice(0,200)});const p=r.payload||{};
       return {paginas:(p.results||[]).map(x=>({url:x.url,titulo:x.title,texto:(x.excerpts||[]).join('\n').slice(0,12000)})),errores:(p.errors||[]).slice(0,5)}}catch(e){throw new Error(webErr(e))}}}
 ]:[];
+const cfgOpen=()=>typeof cfgD!=='undefined'&&!!cfgD;
 let consLog=[];
+const bg={q:[],running:0};
+function bgRun(job){bg.q.push(job);bgPump()}
+function bgPump(){while(bg.running<2&&bg.q.length){const j=bg.q.shift();bg.running++;Promise.resolve().then(j).catch(()=>{}).finally(()=>{bg.running--;bgPump()})}}
 function consultTool(me){
   const others=ROOMS.filter(r=>r.modes&&r.id!==me.id);
   if(!others.length)return [];
   return [{name:'consultar_companero',
-    description:'Pide algo a otra persona del equipo de IA y recibe su respuesta. Úsalo cuando una parte del trabajo corresponda a otra especialidad. Equipo: '+others.map(r=>r.agent+' ('+r.name+')').join(', ')+'. Como mucho 4 consultas por petición.',
-    inputSchema:{type:'object',properties:{agente:{type:'string',enum:others.map(r=>r.agent),description:'A quién consultas'},pregunta:{type:'string',description:'Petición clara y autosuficiente, con el material necesario'},formato:{type:'string',enum:['breve','completo'],description:'breve: respuesta concreta para incorporar a tu trabajo; completo: pieza terminada y lista para usar'}},required:['agente','pregunta']},
+    description:'Pide algo a otra persona del equipo de IA. Formato "breve": una consulta rápida cuya respuesta recibes al momento para incorporarla a tu trabajo (máximo 4 por petición). Formato "completo": un encargo de una pieza terminada; se trabaja en segundo plano y aparecerá como tarea en la sala de esa persona, así que NO recibes el resultado (máximo 8 por petición). Equipo: '+others.map(r=>r.agent+' ('+r.name+')').join(', ')+'.',
+    inputSchema:{type:'object',properties:{agente:{type:'string',enum:others.map(r=>r.agent),description:'A quién consultas'},pregunta:{type:'string',description:'Petición clara y autosuficiente, con el material necesario, porque no ve tu conversación'},formato:{type:'string',enum:['breve','completo'],description:'breve: respuesta rápida para ti; completo: encargo en segundo plano'}},required:['agente','pregunta','formato']},
     execute:async i=>{
       const d2=others.find(r=>r.agent===i.agente);if(!d2)throw new Error('No hay nadie con ese nombre en el equipo.');
-      if(consLog.length>=4)throw new Error('Has llegado al máximo de 4 consultas. Termina con lo que tienes.');
       const full=i.formato==='completo',q=String(i.pregunta||'').slice(0,20000);
-      consLog.push({agent:d2.agent,room:d2.name,q});webNote('Consultando a '+d2.agent+'…');
+      const nB=consLog.filter(c=>!c.full).length,nC=consLog.filter(c=>c.full).length;
+      if(!full&&nB>=4)throw new Error('Ya has hecho 4 consultas rápidas. Sigue con lo que tienes.');
+      if(full&&nC>=8)throw new Error('Ya has hecho 8 encargos. No hagas más.');
       const cut=(x,n)=>x.length>n?x.slice(0,n)+' […]':x;
-      const p=`${who(d2)}\n\n${ctx.trim()?'Contexto de la persona a la que asistes:\n<<<\n'+cut(ctx.trim(),6000)+'\n>>>\n\n':''}${rules()}\n${me.agent}, del equipo (${me.name}), te hace esta petición. ${full?'Entrega el trabajo completo y listo para usar.':'Responde de forma concreta y breve (máximo unas 400 palabras), solo con lo que te pide.'}\n<<<\n${q}\n>>>`;
-      let r;try{r=await sample(p,{cache:false,modelTier:'complex',...(webOK?{tools:webTools()}:{})})}catch(e){throw new Error(d2.agent+' no ha podido responder ('+((e&&e.code)||'error')+').')}
+      const p=`${who(d2)}\n\n${ctx.trim()?'Contexto de la persona a la que asistes:\n<<<\n'+cut(ctx.trim(),6000)+'\n>>>\n\n':''}${full?docText():''}${rules()}\n${me.agent}, del equipo (${me.name}), te hace esta petición. ${full?'Entrega el trabajo completo y listo para usar.':'Responde de forma concreta y breve (máximo unas 300 palabras), solo con lo que te pide.'}\n<<<\n${q}\n>>>`;
+      if(full){
+        const id='t'+Date.now()+Math.random().toString(36).slice(2,6);
+        const t={id,d:d2.id,t:('Encargo de '+me.agent+': '+(q.split('\n').find(l=>l.trim())||'').trim()).slice(0,110),u:false,x:false,n:0,w:Date.now(),enc:q.slice(0,4000)};
+        tasks.push(t);persist();renderPlan();renderKpis();
+        consLog.push({agent:d2.agent,room:d2.name,full:true});
+        bgRun(async()=>{
+          try{const r=await sample(p,{cache:false,modelTier:'complex',...(webOK?{tools:webTools()}:{})});
+            const ans=String(r&&r.text||'').trim();if(!ans)throw new Error('vacío');
+            threads[id]=[{q:'Encargo de '+me.agent+':\n\n'+q,a:ans,ts:Date.now()}];
+            const tt=tasks.find(x=>x.id===id);if(tt){tt.n=1;delete tt.w;delete tt.fail}saveThread(id);
+          }catch(e){const tt=tasks.find(x=>x.id===id);if(tt){delete tt.w;tt.fail=1}}
+          persist();renderPlan();renderKpis();if(!ask.busy&&!tk.busy&&!cfgOpen())renderPanel();
+        });
+        return {estado:'encargado',agente:d2.agent,nota:d2.agent+' trabajará en segundo plano y su pieza aparecerá como tarea en la sala '+d2.name+'. No esperes el resultado: en tu respuesta indica qué has encargado a quién y aporta tu propia parte.'};
+      }
+      consLog.push({agent:d2.agent,room:d2.name,full:false});webNote('Consultando a '+d2.agent+'…');
+      let r;try{r=await sample(p,{cache:false,modelTier:'default',signal:(AbortSignal.timeout?AbortSignal.timeout(120000):undefined)})}
+      catch(e){throw new Error(d2.agent+' no ha respondido a tiempo. Sigue sin su aportación y dilo.')}
       const ans=String(r&&r.text||'').trim();if(!ans)throw new Error(d2.agent+' no ha devuelto respuesta.');
-      if(full){const id='t'+Date.now()+Math.random().toString(36).slice(2,6);
-        threads[id]=[{q:'Encargo de '+me.agent+':\n\n'+q,a:ans,ts:Date.now()}];
-        tasks.push({id,d:d2.id,t:('Encargo de '+me.agent+': '+q.split('\n').find(l=>l.trim()).trim()).slice(0,110),u:false,x:false,n:1});
-        saveThread(id);persist();renderPlan();renderKpis();consLog[consLog.length-1].saved=true}
-      return {agente:d2.agent,respuesta:ans.slice(0,30000)};
+      return {agente:d2.agent,respuesta:ans.slice(0,12000)};
     }}];
 }
-const consNote=()=>consLog.length?'\n\n———\nConsultas al equipo: '+consLog.map(c=>c.agent+' ('+c.room+')'+(c.saved?', guardado como tarea en su sala':'')).join('; ')+'.':'';
+const consNote=()=>consLog.length?'\n\n———\nEquipo: '+consLog.map(c=>c.agent+' ('+c.room+')'+(c.full?': encargo en marcha, aparecerá como tarea en su sala':': consulta rápida')).join('; ')+'.':'';
 let desk=null;
 function renderKpis(){
   $('k-open').textContent=tasks.filter(t=>!t.x).length;
