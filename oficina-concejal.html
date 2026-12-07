@@ -243,7 +243,7 @@ const cleanCfg=c=>{if(!c||typeof c!=='object')return null;const o={...CFG0};
 function buildRooms(){
   const top=TOP.map(r=>r.id==='despacho'?{...r,agent:cfg.jefe||'marIA'}:r);
   const ar=cfg.areas.map((a,i)=>{const p=PAL[i%PAL.length],odd=cfg.areas.length%2===1&&i===cfg.areas.length-1;
-    return {id:slug(a.name),name:a.name,agent:a.agent,role:'Área delegada',c:p[0],k:!!p[1],col:odd?'1 / -1':(i%2?'4 / 7':'1 / 4'),
+    return {id:slug(a.name),name:a.name,agent:a.agent,role:cfg.rol==='gobierno'?'Área delegada':'Seguimiento del área',c:p[0],k:!!p[1],col:odd?'1 / -1':(i%2?'4 / 7':'1 / 4'),
       spec:PRESETS[a.name]||('el área de '+a.name+' de un ayuntamiento'),modes:{...AREA_MODES}}});
   D=[{hall:'Apoyo'},...top,...(ar.length?[{hall:cfg.rol==='gobierno'?'Áreas delegadas':'Áreas que sigues'},...ar]:[]),{hall:'Partido'},{...PARTIDO},
      {hall:'Base de conocimiento'},{id:'biblioteca',lib:true,name:'Biblioteca',role:'Tu ideario, estilo y documentos',c:'var(--wall)',col:'1 / 4'},
@@ -272,13 +272,16 @@ const ask={mode:'',lang:'es',text:'',notes:'',out:'',busy:false,err:'',pick:null
 let imgOK=false,openTask=null,threadsCol=null;const threads={};
 const tk={text:'',busy:false,out:'',q:'',err:''};
 let newTxt='',sample=null,ref=null,lastSent='',writing=false,pending=false,docsCol=null;
-const DOCMAX=120000,CTXMAX=20000,BUDGET=150000;
+const DOCMAX=100000,FULLMAX=600000,ATTMAX=450000,CTXMAX=20000,BUDGET=450000;
 let ctx='',docs=[],ctxDraft=null,lib={title:'',text:'',msg:''};
-const cleanDocs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id),title:String(x.title||'Documento').slice(0,120),text:x.text.slice(0,DOCMAX),always:!!x.always,ts:+x.ts||0})).sort((a,b)=>b.ts-a.ts):[];
+const cleanDocs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.text==='string').map(x=>({id:String(x.id),title:String(x.title||'Documento').slice(0,120),text:x.text.slice(0,DOCMAX),always:!!x.always,ts:+x.ts||0,...(x.g?{g:String(x.g),p:+x.p||0,n:+x.n||1}:{})})).sort((a,b)=>b.ts-a.ts):[];
 try{ctx=String(localStorage.getItem(KEY+'-ctx')||'').slice(0,CTXMAX)}catch(e){}
 try{docs=cleanDocs(JSON.parse(localStorage.getItem(KEY+'-docs')))}catch(e){}
 const words=t=>(t.trim().match(/\S+/g)||[]).length;
-const picked=()=>ask.pick?docs.filter(x=>ask.pick.has(x.id)):docs.filter(x=>x.always);
+const gkey=x=>x.g||x.id;
+function groups(list){const m=new Map();for(const x of list){const k=gkey(x);if(!m.has(k))m.set(k,{key:k,title:x.title,always:x.always,ts:x.ts,parts:[]});m.get(k).parts.push(x)}
+  return [...m.values()].map(g=>({...g,parts:g.parts.sort((a,b)=>(a.p||0)-(b.p||0)),text:g.parts.sort((a,b)=>(a.p||0)-(b.p||0)).map(x=>x.text).join('')})).sort((a,b)=>b.ts-a.ts)}
+const picked=()=>ask.pick?docs.filter(x=>ask.pick.has(gkey(x))):docs.filter(x=>x.always);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const plan=$('plan'),panel=$('panel'),syncEl=$('sync');
@@ -314,7 +317,7 @@ function askBlock(d){
     <div class="acts"><label class="attach">Adjuntar archivo o captura<input type="file" id="a-file" multiple accept=".pdf,.docx,.txt,.md,.csv,.ics,text/plain${imgOK?',image/png,image/jpeg,image/webp':''}"></label></div>
     ${ask.files.length?`<div class="chips">${ask.files.map((f,i)=>`<span class="chip">${f.img?'Imagen: ':''}${esc(f.name)}<button class="ib" type="button" data-rm="${i}" aria-label="Quitar adjunto">✕</button></span>`).join('')}</div>`:''}
     <label class="f">Indicaciones opcionales<input type="text" id="a-notes" placeholder="Ej.: votaremos a favor; insistir en el coste" maxlength="300"></label>
-    ${docs.length?`<div class="pick"><span class="note">Documentos de la Biblioteca que debe consultar</span>${docs.map(x=>`<label><input type="checkbox" data-pick="${esc(x.id)}"${picked().includes(x)?' checked':''}> ${esc(x.title)}</label>`).join('')}</div>`:''}
+    ${docs.length?`<div class="pick"><span class="note">Documentos de la Biblioteca que debe consultar</span>${(()=>{const pk=new Set(picked().map(gkey));return groups(docs).map(g=>`<label><input type="checkbox" data-pick="${esc(g.key)}"${pk.has(g.key)?' checked':''}> ${esc(g.title)}</label>`).join('')})()}</div>`:''}
     <p class="note">${ctx.trim()?'Usa tu contexto de la Biblioteca. ':''}${webOK?'Los agentes pueden buscar en internet y leer enlaces. ':'Los agentes no abren enlaces: pega el texto o adjunta el PDF. '}No pegues datos personales del vecindario. Revisa siempre el resultado antes de usarlo.</p>
     <div class="acts"><button class="btn red" type="button" data-b="run"${ask.busy?' disabled':''}>${ask.busy?d.agent+' está trabajando…':'Pedir a '+d.agent}</button>${ask.busy?'<button class="btn ghost" type="button" data-b="stop">Parar</button>':''}</div>
     ${ask.err?`<p class="err">${esc(ask.err)}</p>`:''}
@@ -350,7 +353,7 @@ function renderPanel(){
   $('new-task').value=newTxt;
 }
 function renderLib(d){
-  const tot=docs.reduce((n,x)=>n+x.text.length,0);
+  const tot=docs.filter(x=>x.always).reduce((n,x)=>n+x.text.length,0);
   panel.innerHTML=`<div class="p-head"><div><h2>${d.name}</h2><p>Lo que todo tu equipo de IA sabe de ti</p></div></div>
     <div class="box"><h3>Contexto e instrucciones</h3>
       <p class="note">Pega aquí las instrucciones de tu asistente político: ideario, prioridades, posición del grupo y estilo. Todo el equipo de IA las leerá antes de trabajar.</p>
@@ -359,10 +362,10 @@ function renderLib(d){
       ${lib.msg?`<p class="note">${esc(lib.msg)}</p>`:''}
     </div>
     <div class="box"><h3>Documentos</h3>
-      ${docs.length?`<ul class="docs">${docs.map(x=>`<li data-doc="${esc(x.id)}"><span class="dt">${esc(x.title)}<span class="dm">${words(x.text).toLocaleString('es-ES')} palabras</span></span>
+      ${docs.length?`<ul class="docs">${groups(docs).map(x=>`<li data-doc="${esc(x.key)}"><span class="dt">${esc(x.title)}<span class="dm">${words(x.text).toLocaleString('es-ES')} palabras${x.parts.length>1?' · guardado en '+x.parts.length+' partes':''}</span></span>
         <label class="tog"><input type="checkbox" data-al="1"${x.always?' checked':''}> Usar siempre</label>
         <button class="ib" type="button" data-l="del" aria-label="Borrar documento" title="Borrar">✕</button></li>`).join('')}</ul>`:'<p class="empty">Aún no hay documentos. Sube el programa, el ROM, el presupuesto o cualquier texto de referencia.</p>'}
-      ${tot>BUDGET?'<p class="err">Hay mucho texto marcado. Cada agente leerá como máximo unas 25.000 palabras por petición: marca solo lo necesario.</p>':''}
+      ${tot>BUDGET?'<p class="err">Hay mucho texto marcado. Cada agente leerá como máximo unas 60.000 palabras de la Biblioteca por petición: marca «Usar siempre» solo en lo necesario.</p>':''}
       <label class="f">Subir archivo (PDF, Word, TXT o Markdown)<input type="file" id="lib-file" accept=".pdf,.docx,.txt,.md,text/plain"></label>
       <p class="note">O pega el texto directamente:</p>
       <input type="text" id="lib-title" placeholder="Título del documento" maxlength="120" aria-label="Título del documento">
@@ -375,10 +378,13 @@ function renderLib(d){
 function saveLocalDocs(){try{localStorage.setItem(KEY+'-docs',JSON.stringify(docs))}catch(e){lib.msg='Sin nube, el documento solo se guarda mientras la página esté abierta.'}}
 async function addDoc(title,text){
   text=text.trim();if(!text){lib.msg='El documento está vacío o no se ha podido leer.';renderPanel();return}
-  const cut=text.length>DOCMAX;const x={id:'d'+Date.now(),title:(title.trim()||'Documento sin título').slice(0,120),text:text.slice(0,DOCMAX),always:true,ts:Date.now()};
-  lib.msg=cut?'Documento añadido, pero recortado: era demasiado largo. Divídelo en partes si lo necesitas entero.':'Documento añadido.';
-  if(docsCol){try{await docsCol.doc(x.id).set({title:x.title,text:x.text,always:true,ts:x.ts})}catch(e){lib.msg=e&&e.code==='quota_exceeded'?'No hay espacio en la nube: borra algún documento.':'No se pudo guardar el documento. Inténtalo de nuevo.';renderPanel();return}}
-  else{docs.unshift(x);saveLocalDocs()}
+  const cut=text.length>FULLMAX;text=text.slice(0,FULLMAX);
+  const chunks=[];let i=0;while(i<text.length){let j=Math.min(i+DOCMAX,text.length);if(j<text.length){const nl=text.lastIndexOf('\n',j);if(nl>i+DOCMAX*0.8)j=nl+1}chunks.push(text.slice(i,j));i=j}
+  const base='d'+Date.now(),ts=Date.now(),ttl=(title.trim()||'Documento sin título').slice(0,120);
+  const parts=chunks.map((c,k)=>chunks.length>1?{id:base+'-'+k,title:ttl,text:c,always:true,ts,g:base,p:k,n:chunks.length}:{id:base,title:ttl,text:c,always:true,ts});
+  lib.msg=(cut?'Documento añadido, pero recortado al final: era demasiado largo (más de unas 100.000 palabras).':'Documento añadido completo.')+(parts.length>1?' Se ha guardado en '+parts.length+' partes.':'');
+  if(docsCol){for(const x of parts){const {id,...body}=x;try{await docsCol.doc(id).set(body)}catch(e){lib.msg=e&&e.code==='quota_exceeded'?'No hay espacio en la nube: borra algún documento.':'No se pudo guardar el documento completo. Inténtalo de nuevo.';renderPanel();return}}}
+  else{docs.unshift(...parts);saveLocalDocs()}
   lib.title='';lib.text='';renderPlan();renderPanel();
 }
 const loadLib=(src,name)=>new Promise((ok,ko)=>{if(window[name])return ok(window[name]);const sc=document.createElement('script');sc.src=src;sc.onload=()=>ok(window[name]);sc.onerror=ko;document.head.appendChild(sc)});
@@ -387,7 +393,7 @@ async function readFile(f){
   if(n.endsWith('.pdf')){const lib=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
     lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
-    for(let i=1;i<=pdf.numPages&&out.length<DOCMAX;i++){const c=await(await pdf.getPage(i)).getTextContent();out+=c.items.map(it=>it.str+(it.hasEOL?'\n':' ')).join('')+'\n\n'}
+    for(let i=1;i<=pdf.numPages&&out.length<FULLMAX;i++){const c=await(await pdf.getPage(i)).getTextContent();out+=c.items.map(it=>it.str+(it.hasEOL?'\n':' ')).join('')+'\n\n'}
     return out}
   if(n.endsWith('.docx')){const m=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','mammoth');
     return (await m.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
@@ -467,13 +473,14 @@ const attText=()=>ask.files.filter(f=>!f.img).map(f=>`Documento adjunto: «${f.n
 async function runThread(){
   const t=tasks.find(x=>x.id===openTask);if(!t)return;const d=ROOMS.find(x=>x.id===t.d);const th=threads[t.id];if(!th)return;
   if(!tk.text.trim()&&!ask.files.length){tk.err='Escribe primero qué necesitas.';renderPanel();return}
-  const q=(attText()+tk.text.trim()).slice(0,40000);
+  const qFull=(attText()+tk.text.trim()).slice(0,ATTMAX+20000);
+  const q=qFull.length>40000?qFull.slice(0,40000)+'\n[… material adjunto recortado en el historial]':qFull;
   const tail=`\nEstás trabajando en esta tarea: «${t.t}». Continúa el trabajo según la nueva petición, manteniendo la coherencia con lo ya hecho.\n\n`;
   // Intento 1: conversación completa
   const full=()=>{const intro=head(d)+rules()+tail;const m=[];
     if(th.length){m.push({role:'user',content:intro+'Primera petición:\n'+th[0].q},{role:'assistant',content:th[0].a});
       for(const x of th.slice(1))m.push({role:'user',content:x.q},{role:'assistant',content:x.a});
-      m.push({role:'user',content:q})}else m.push({role:'user',content:intro+q});
+      m.push({role:'user',content:qFull})}else m.push({role:'user',content:intro+qFull});
     let size=m.reduce((n,x)=>n+x.content.length,0);
     while(m.length>3&&size>320000){size-=m[2].content.length+m[3].content.length;m.splice(2,2)}
     return m};
@@ -481,7 +488,7 @@ async function runThread(){
   const lite=()=>{const cut=(x,n)=>x.length>n?x.slice(0,n)+' […]':x;
     const keep=th.length>4?[th[0],...th.slice(-3)]:th;
     const hist=keep.map(x=>`PETICIÓN:\n${cut(x.q,6000)}\n\n${d.agent.toUpperCase()}:\n${cut(x.a,12000)}`).join('\n\n---\n\n');
-    return `${who(d)}\n\n${ctx.trim()?'Contexto de la persona a la que asistes:\n<<<\n'+cut(ctx.trim(),8000)+'\n>>>\n\n':''}${rules()}${tail}${hist?'Historial de la tarea:\n<<<\n'+hist+'\n>>>\n\n':''}Nueva petición:\n<<<\n${q}\n>>>`};
+    return `${who(d)}\n\n${ctx.trim()?'Contexto de la persona a la que asistes:\n<<<\n'+cut(ctx.trim(),8000)+'\n>>>\n\n':''}${rules()}${tail}${hist?'Historial de la tarea:\n<<<\n'+hist+'\n>>>\n\n':''}Nueva petición:\n<<<\n${qFull}\n>>>`};
   tk.busy=true;tk.err='';tk.out='';tk.q=q;renderPanel();
   ctrl=new AbortController();const imgs=ask.files.filter(f=>f.img).map(f=>f.blob);
   consLog=[];const opts={signal:ctrl.signal,cache:false,modelTier:'complex',tools:[...webTools(),...consultTool(d)],...(imgs.length?{images:imgs}:{}),onText:({text})=>{tk.out=text;const o=$('t-out');if(o){o.textContent=text;o.classList.remove('wait')}}};
@@ -597,8 +604,8 @@ const render=()=>{renderHead();renderPlan();renderPanel();renderKpis();persist()
 
 function docText(){
   let left=BUDGET,out='';
-  for(const x of picked()){if(left<=0)break;const t=x.text.slice(0,left);left-=t.length;
-    out+=`Documento de referencia: «${x.title}»${t.length<x.text.length?' (recortado)':''}\n<<<\n${t}\n>>>\n\n`}
+  for(const x of groups(picked())){if(left<=0)break;const t=x.text.slice(0,left);left-=t.length;
+    out+=`Documento de referencia: «${x.title}»${t.length<x.text.length?' (recortado por longitud)':''}\n<<<\n${t}\n>>>\n\n`}
   return out?'Documentos de referencia. Úsalos como fuente y cítalos por su título cuando te apoyes en ellos:\n\n'+out:'';
 }
 function prompt(){
@@ -643,12 +650,12 @@ panel.addEventListener('change',async e=>{
   if(t.id==='a-file'&&t.files.length){
     for(const f of [...t.files].slice(0,6)){
       if(/^image\//.test(f.type)){if(!imgOK)continue;if(f.size>5e6){ask.err='«'+f.name+'» pesa demasiado (máximo 5 MB).';continue}ask.files.push({name:f.name,img:true,blob:f});continue}
-      try{const tx=(await readFile(f)).trim();if(tx)ask.files.push({name:f.name,text:tx.slice(0,DOCMAX)});else ask.err='No se ha podido leer «'+f.name+'».'}catch(_){ask.err='No se ha podido leer «'+f.name+'».'}
+      try{const tx=(await readFile(f)).trim();if(tx)ask.files.push({name:f.name,text:tx.slice(0,ATTMAX)});if(tx.length>ATTMAX)ask.err='«'+f.name+'» es muy largo: se usarán unas 60.000 palabras. Para documentos enteros, mejor súbelo a la Biblioteca.';else ask.err='No se ha podido leer «'+f.name+'».'}catch(_){ask.err='No se ha podido leer «'+f.name+'».'}
     }
     renderPanel();return}
   if(t.dataset.pick){ask.pick=new Set([...panel.querySelectorAll('[data-pick]:checked')].map(i=>i.dataset.pick));return}
-  if(t.dataset.al){const id=t.closest('li').dataset.doc,x=docs.find(z=>z.id===id);if(!x)return;x.always=t.checked;ask.pick=null;
-    if(docsCol){try{await docsCol.doc(id).update({always:t.checked})}catch(_){}}else saveLocalDocs();return}
+  if(t.dataset.al){const key=t.closest('li').dataset.doc,ps=docs.filter(z=>gkey(z)===key);if(!ps.length)return;ask.pick=null;
+    for(const x of ps){x.always=t.checked;if(docsCol){try{await docsCol.doc(x.id).update({always:t.checked})}catch(_){}}}if(!docsCol)saveLocalDocs();renderPanel();return}
   if(t.id==='lib-file'&&t.files[0]){const f=t.files[0];lib.msg='Leyendo «'+f.name+'»…';renderPanel();
     try{await addDoc(f.name.replace(/\.[^.]+$/,''),await readFile(f))}catch(_){lib.msg='No se pudo leer el archivo. Prueba a copiar y pegar el texto.';renderPanel()}return}if(e.target.id==='a-mode')ask.mode=e.target.value;if(e.target.id==='a-lang')ask.lang=e.target.value});
 panel.addEventListener('click',e=>{
@@ -669,8 +676,8 @@ panel.addEventListener('click',e=>{
   if(l){const k=l.dataset.l;
     if(k==='ctx'){ctx=(ctxDraft??ctx).slice(0,CTXMAX);ctxDraft=null;lib.msg='Contexto guardado. Los agentes ya lo usan.';render()}
     else if(k==='add')addDoc(lib.title,lib.text);
-    else if(k==='del'){const id=l.closest('li').dataset.doc;
-      if(docsCol)docsCol.doc(id).delete().catch(()=>{});else{docs=docs.filter(z=>z.id!==id);saveLocalDocs();renderPlan();renderPanel()}}
+    else if(k==='del'){const key=l.closest('li').dataset.doc,ps=docs.filter(z=>gkey(z)===key);
+      if(docsCol)for(const x of ps)docsCol.doc(x.id).delete().catch(()=>{});else{docs=docs.filter(z=>gkey(z)!==key);saveLocalDocs();renderPlan();renderPanel()}}
     return}
   const b=e.target.closest('[data-b]');
   if(b){const k=b.dataset.b;
@@ -722,7 +729,7 @@ function drawIcon(){
       docsCol=col;
       const remote=cleanDocs(snap.docs.map(x=>({id:x.id,...x.data()})));
       if(firstDocs){firstDocs=false;const miss=docs.filter(x=>!remote.some(y=>y.id===x.id));
-        (async()=>{for(const x of miss){try{await col.doc(x.id).set({title:x.title,text:x.text,always:x.always,ts:x.ts})}catch(_){}}})();
+        (async()=>{for(const x of miss){try{const {id,...body}=x;await col.doc(id).set(body)}catch(_){}}})();
         if(miss.length)return}
       docs=remote;try{localStorage.removeItem(KEY+'-docs')}catch(e){}
       renderPlan();if(sel==='biblioteca')renderPanel();else if(!ask.busy&&!ask.out)renderPanel();
